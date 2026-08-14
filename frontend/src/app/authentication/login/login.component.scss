@@ -1,0 +1,14 @@
+.card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.input-group-text {
+  border-color: #dee2e6;
+}
+
+.form-control {
+  &:focus {
+    box-shadow: none;
+    border-color: #2563eb;
+  }
+}

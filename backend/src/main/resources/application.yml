@@ -1,0 +1,32 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+spring:
+  main:
+    allow-circular-references: true
+  application:
+    name: leave-management-backend
+
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3307/leave_management_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: ""
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+    # Allow starting application even if MySQL server is temporarily offline during initial testing
+    database-platform: org.hibernate.dialect.MySQLDialect
+
+app:
+  jwt:
+    secret: 404E635266556A586E3272357538782F413F4428472B4B6250655368566D5971
+    expiration-milliseconds: 86400000

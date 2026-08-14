@@ -1,0 +1,24 @@
+<div class="app-page-header mb-4 py-2">
+  <!-- Breadcrumbs -->
+  <nav class="mb-2" *ngIf="breadcrumbs && breadcrumbs.length">
+    <ol class="breadcrumb mb-0 small">
+      <li *ngFor="let b of breadcrumbs; let last = last" class="breadcrumb-item" [class.active]="last">
+        <a *ngIf="!last && b.route" [routerLink]="b.route" class="text-tertiary text-decoration-none">{{ b.label }}</a>
+        <span *ngIf="last" class="text-secondary fw-semibold">{{ b.label }}</span>
+      </li>
+    </ol>
+  </nav>
+
+  <!-- Title & Action Slot -->
+  <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+    <div>
+      <h2 class="fw-bold mb-1 font-heading text-primary">{{ title }}</h2>
+      <p class="text-secondary small mb-0 font-body" *ngIf="subtitle">{{ subtitle }}</p>
+    </div>
+
+    <!-- Actions Slot -->
+    <div class="d-flex align-items-center gap-2">
+      <ng-content select="[page-actions]"></ng-content>
+    </div>
+  </div>
+</div>

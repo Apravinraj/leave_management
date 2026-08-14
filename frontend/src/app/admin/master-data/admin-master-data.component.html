@@ -1,0 +1,309 @@
+<div class="container-fluid p-0">
+  
+  <app-page-header 
+    title="Master Data Configuration" 
+    subtitle="Configure organizational departments and system leave categories with status controls"
+    [breadcrumbs]="breadcrumbs">
+    <div page-actions>
+      <button *ngIf="activeTab === 'DEPARTMENTS'" (click)="openAddDeptModal()" class="app-btn app-btn-primary app-btn-sm">
+        <i class="bi bi-plus-circle-fill"></i> Add Department
+      </button>
+      <button *ngIf="activeTab === 'LEAVE_TYPES'" (click)="openAddLeaveTypeModal()" class="app-btn app-btn-primary app-btn-sm">
+        <i class="bi bi-plus-circle-fill"></i> Add Leave Type
+      </button>
+      <button (click)="loadAllData()" class="app-btn app-btn-secondary app-btn-sm" [disabled]="loading">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+  </app-page-header>
+
+  <!-- Filter & Navigation Card -->
+  <div class="app-card p-4 mb-4">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 border-bottom pb-3 mb-3">
+      
+      <!-- Category Tabs -->
+      <div class="d-flex align-items-center gap-2">
+        <button (click)="activeTab = 'DEPARTMENTS'" class="app-btn app-btn-sm" [ngClass]="activeTab === 'DEPARTMENTS' ? 'app-btn-primary' : 'app-btn-outline'">
+          <i class="bi bi-building me-1"></i> Departments ({{ departments.length }})
+        </button>
+        <button (click)="activeTab = 'LEAVE_TYPES'" class="app-btn app-btn-sm" [ngClass]="activeTab === 'LEAVE_TYPES' ? 'app-btn-primary' : 'app-btn-outline'">
+          <i class="bi bi-calendar2-range me-1"></i> Leave Categories ({{ leaveTypes.length }})
+        </button>
+      </div>
+
+      <!-- Search Input -->
+      <div style="min-width: 280px;">
+        <div *ngIf="activeTab === 'DEPARTMENTS'" class="input-group">
+          <span class="input-group-text bg-surface-hover border-end-0 text-tertiary">
+            <i class="bi bi-search"></i>
+          </span>
+          <input 
+            type="text" 
+            [(ngModel)]="deptSearch" 
+            (ngModelChange)="applyDeptFilter()" 
+            class="app-input border-start-0 ps-0" 
+            placeholder="Search departments..."
+          />
+        </div>
+
+        <div *ngIf="activeTab === 'LEAVE_TYPES'" class="input-group">
+          <span class="input-group-text bg-surface-hover border-end-0 text-tertiary">
+            <i class="bi bi-search"></i>
+          </span>
+          <input 
+            type="text" 
+            [(ngModel)]="leaveTypeSearch" 
+            (ngModelChange)="applyLeaveTypeFilter()" 
+            class="app-input border-start-0 ps-0" 
+            placeholder="Search leave types..."
+          />
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <app-loading-state *ngIf="loading" message="Loading master data definitions..."></app-loading-state>
+
+  <div *ngIf="!loading">
+    
+    <!-- TAB 1: DEPARTMENTS TABLE -->
+    <div *ngIf="activeTab === 'DEPARTMENTS'">
+      <div class="app-table-wrapper" *ngIf="filteredDepartments.length > 0; else noDepts">
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Department Name</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let d of filteredDepartments">
+              <td><span class="font-monospace text-tertiary small">#DEP-{{ d.id }}</span></td>
+              <td>
+                <span class="fw-bold font-heading text-primary">{{ d.name }}</span>
+              </td>
+              <td>
+                <span class="text-secondary small font-body text-truncate d-inline-block" style="max-width: 320px;" [title]="d.description">
+                  {{ d.description || 'No description provided.' }}
+                </span>
+              </td>
+              <td>
+                <app-badge [type]="d.status === 'ACTIVE' ? 'emerald' : 'danger'" variant="subtle">
+                  {{ d.status }}
+                </app-badge>
+              </td>
+              <td class="text-end">
+                <div class="d-flex align-items-center justify-content-end gap-1">
+                  <button (click)="openEditDeptModal(d)" class="app-btn app-btn-secondary app-btn-sm" title="Edit Department">
+                    <i class="bi bi-pencil-fill"></i> Edit
+                  </button>
+                  <button 
+                    (click)="openStatusToggleModal('DEPT', d)" 
+                    class="app-btn app-btn-sm" 
+                    [ngClass]="d.status === 'ACTIVE' ? 'app-btn-danger' : 'app-btn-success'"
+                    [title]="d.status === 'ACTIVE' ? 'Deactivate Department' : 'Activate Department'">
+                    <i [ngClass]="d.status === 'ACTIVE' ? 'bi-x-circle-fill' : 'bi-check-circle-fill'"></i>
+                    <span>{{ d.status === 'ACTIVE' ? 'Deactivate' : 'Activate' }}</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ng-template #noDepts>
+        <app-empty-state
+          icon="bi-building"
+          title="No Departments Found"
+          description="No department records match your search filter."
+          actionLabel="Add Department"
+          actionIcon="bi-plus-circle-fill">
+        </app-empty-state>
+      </ng-template>
+    </div>
+
+    <!-- TAB 2: LEAVE TYPES TABLE -->
+    <div *ngIf="activeTab === 'LEAVE_TYPES'">
+      <div class="app-table-wrapper" *ngIf="filteredLeaveTypes.length > 0; else noLeaveTypes">
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Category Name</th>
+              <th>Annual Allocation</th>
+              <th>Carry Forward Policy</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let lt of filteredLeaveTypes">
+              <td><span class="font-monospace text-tertiary small">#LVT-{{ lt.id }}</span></td>
+              <td>
+                <span class="fw-bold font-heading text-primary">{{ lt.name }}</span>
+              </td>
+              <td>
+                <span class="fw-bold text-accent fs-6">{{ lt.annualAllocation }} Days</span>
+              </td>
+              <td>
+                <span *ngIf="lt.carryForwardAllowed" class="text-emerald small fw-semibold">
+                  <i class="bi bi-check-circle-fill me-1"></i> Allowed (Max {{ lt.maxCarryForwardDays || 0 }}d)
+                </span>
+                <span *ngIf="!lt.carryForwardAllowed" class="text-tertiary small">
+                  <i class="bi bi-x-circle me-1"></i> Disabled
+                </span>
+              </td>
+              <td>
+                <span class="text-secondary small font-body text-truncate d-inline-block" style="max-width: 260px;" [title]="lt.description">
+                  {{ lt.description || 'No description.' }}
+                </span>
+              </td>
+              <td>
+                <app-badge [type]="lt.status === 'ACTIVE' ? 'emerald' : 'danger'" variant="subtle">
+                  {{ lt.status }}
+                </app-badge>
+              </td>
+              <td class="text-end">
+                <div class="d-flex align-items-center justify-content-end gap-1">
+                  <button (click)="openEditLeaveTypeModal(lt)" class="app-btn app-btn-secondary app-btn-sm" title="Edit Leave Type">
+                    <i class="bi bi-pencil-fill"></i> Edit
+                  </button>
+                  <button 
+                    (click)="openStatusToggleModal('LEAVE_TYPE', lt)" 
+                    class="app-btn app-btn-sm" 
+                    [ngClass]="lt.status === 'ACTIVE' ? 'app-btn-danger' : 'app-btn-success'"
+                    [title]="lt.status === 'ACTIVE' ? 'Deactivate Leave Type' : 'Activate Leave Type'">
+                    <i [ngClass]="lt.status === 'ACTIVE' ? 'bi-x-circle-fill' : 'bi-check-circle-fill'"></i>
+                    <span>{{ lt.status === 'ACTIVE' ? 'Deactivate' : 'Activate' }}</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ng-template #noLeaveTypes>
+        <app-empty-state
+          icon="bi-calendar2-range"
+          title="No Leave Categories Found"
+          description="No leave type definitions match your search filter."
+          actionLabel="Add Leave Type"
+          actionIcon="bi-plus-circle-fill">
+        </app-empty-state>
+      </ng-template>
+    </div>
+
+  </div>
+
+  <!-- DEPARTMENT ADD / EDIT MODAL -->
+  <app-modal
+    [isOpen]="showDeptModal"
+    [title]="editingDept ? 'Edit Department - ' + editingDept.name : 'Create New Department'"
+    size="md"
+    (close)="closeModal('dept')">
+    
+    <form [formGroup]="deptForm" id="deptForm" (ngSubmit)="submitDeptForm()" class="d-flex flex-column gap-3">
+      
+      <div>
+        <label class="app-form-label">Department Name *</label>
+        <input type="text" formControlName="name" class="app-input" placeholder="e.g. Quality Assurance" />
+      </div>
+
+      <div>
+        <label class="app-form-label">Description</label>
+        <textarea formControlName="description" rows="3" class="app-textarea" placeholder="Brief summary of department responsibilities..."></textarea>
+      </div>
+
+      <div>
+        <label class="app-form-label">Status *</label>
+        <select formControlName="status" class="app-select">
+          <option value="ACTIVE">ACTIVE</option>
+          <option value="INACTIVE">INACTIVE</option>
+        </select>
+      </div>
+
+    </form>
+
+    <div modal-footer class="d-flex align-items-center justify-content-end gap-2 w-100">
+      <button (click)="closeModal('dept')" class="app-btn app-btn-secondary" [disabled]="saving">Cancel</button>
+      <button type="submit" form="deptForm" class="app-btn app-btn-primary" [disabled]="saving">
+        <span>{{ saving ? 'Saving...' : 'Save Department' }}</span>
+      </button>
+    </div>
+  </app-modal>
+
+  <!-- LEAVE TYPE ADD / EDIT MODAL -->
+  <app-modal
+    [isOpen]="showLeaveTypeModal"
+    [title]="editingLeaveType ? 'Edit Leave Category - ' + editingLeaveType.name : 'Create New Leave Category'"
+    size="lg"
+    (close)="closeModal('leaveType')">
+    
+    <form [formGroup]="leaveTypeForm" id="leaveTypeForm" (ngSubmit)="submitLeaveTypeForm()" class="row g-3">
+      
+      <div class="col-md-6">
+        <label class="app-form-label">Leave Category Name *</label>
+        <input type="text" formControlName="name" class="app-input" placeholder="e.g. Paternity Leave" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Annual Allocation (Days) *</label>
+        <input type="number" formControlName="annualAllocation" step="0.5" min="0" class="app-input" />
+      </div>
+
+      <div class="col-md-12">
+        <label class="app-form-label">Description</label>
+        <textarea formControlName="description" rows="2" class="app-textarea" placeholder="Eligibility and usage guidelines..."></textarea>
+      </div>
+
+      <div class="col-md-6">
+        <div class="form-check form-switch mt-3">
+          <input type="checkbox" formControlName="carryForwardAllowed" class="form-check-input" id="carrySwitch" />
+          <label class="form-check-label font-heading fw-bold small text-primary ms-2" for="carrySwitch">
+            Enable Carry Forward to Next Year
+          </label>
+        </div>
+      </div>
+
+      <div class="col-md-6" *ngIf="leaveTypeForm.get('carryForwardAllowed')?.value">
+        <label class="app-form-label">Max Carry-Forward Days *</label>
+        <input type="number" formControlName="maxCarryForwardDays" min="0" class="app-input" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Status *</label>
+        <select formControlName="status" class="app-select">
+          <option value="ACTIVE">ACTIVE</option>
+          <option value="INACTIVE">INACTIVE</option>
+        </select>
+      </div>
+
+    </form>
+
+    <div modal-footer class="d-flex align-items-center justify-content-end gap-2 w-100">
+      <button (click)="closeModal('leaveType')" class="app-btn app-btn-secondary" [disabled]="saving">Cancel</button>
+      <button type="submit" form="leaveTypeForm" class="app-btn app-btn-primary" [disabled]="saving">
+        <span>{{ saving ? 'Saving...' : 'Save Leave Category' }}</span>
+      </button>
+    </div>
+  </app-modal>
+
+  <!-- STATUS TOGGLE CONFIRMATION DIALOG -->
+  <app-confirm-dialog
+    [isOpen]="showStatusModal"
+    [title]="'Confirm ' + (itemToToggle?.item?.status === 'ACTIVE' ? 'Deactivation' : 'Activation')"
+    [message]="'Are you sure you want to ' + (itemToToggle?.item?.status === 'ACTIVE' ? 'DEACTIVATE' : 'ACTIVATE') + ' \'' + itemToToggle?.item?.name + '\'? Status-based deactivation prevents future allocations while preserving historical records.'"
+    [confirmLabel]="itemToToggle?.item?.status === 'ACTIVE' ? 'Deactivate Record' : 'Activate Record'"
+    [type]="itemToToggle?.item?.status === 'ACTIVE' ? 'danger' : 'primary'"
+    (confirm)="confirmStatusToggle()"
+    (cancel)="closeModal('status')">
+  </app-confirm-dialog>
+
+</div>

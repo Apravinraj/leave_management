@@ -1,0 +1,34 @@
+<div [ngSwitch]="type" class="skeleton-wrapper w-100">
+
+  <!-- Metric Variant -->
+  <div *ngSwitchCase="'metric'" class="app-card p-4 skeleton-box" [style.height]="height">
+    <div class="skeleton-line skeleton-title mb-2" style="width: 40%;"></div>
+    <div class="skeleton-line skeleton-val mb-2" style="width: 60%; height: 32px;"></div>
+    <div class="skeleton-line skeleton-sub" style="width: 30%;"></div>
+  </div>
+
+  <!-- Table Variant -->
+  <div *ngSwitchCase="'table'" class="app-table-wrapper p-3">
+    <div *ngFor="let i of rowArray" class="d-flex align-items-center justify-content-between py-3 border-bottom gap-3">
+      <div class="skeleton-line" style="width: 25%; height: 20px;"></div>
+      <div class="skeleton-line" style="width: 20%; height: 20px;"></div>
+      <div class="skeleton-line" style="width: 15%; height: 20px;"></div>
+      <div class="skeleton-line" style="width: 15%; height: 20px;"></div>
+      <div class="skeleton-line" style="width: 10%; height: 20px;"></div>
+    </div>
+  </div>
+
+  <!-- Card Variant -->
+  <div *ngSwitchCase="'card'" class="app-card p-4 skeleton-box mb-3" [style.height]="height">
+    <div class="skeleton-line skeleton-title mb-3" style="width: 50%;"></div>
+    <div class="skeleton-line mb-2" style="width: 100%;"></div>
+    <div class="skeleton-line mb-2" style="width: 85%;"></div>
+    <div class="skeleton-line" style="width: 70%;"></div>
+  </div>
+
+  <!-- Text Variant -->
+  <div *ngSwitchCase="'text'">
+    <div *ngFor="let i of rowArray" class="skeleton-line mb-2" [style.width]="(100 - i * 15) + '%'"></div>
+  </div>
+
+</div>

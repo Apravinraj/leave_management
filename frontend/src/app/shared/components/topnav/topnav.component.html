@@ -1,0 +1,100 @@
+<header class="app-topnav px-4 py-2 border-bottom d-flex align-items-center justify-content-between">
+  
+  <!-- Left Side: Brand Logo & Mobile Sidebar Toggle -->
+  <div class="d-flex align-items-center gap-3">
+    <button (click)="onSidebarToggle()" class="app-btn-icon" title="Toggle Sidebar">
+      <i class="bi bi-list fs-4"></i>
+    </button>
+
+    <a routerLink="/" class="brand-logo d-flex align-items-center gap-2 text-decoration-none">
+      <div class="brand-icon-box">
+        <i class="bi bi-calendar2-check-fill"></i>
+      </div>
+      <span class="brand-title font-heading fw-bold">Leave Management</span>
+    </a>
+  </div>
+
+  <!-- Right Side: Controls, Theme Toggle, Notifications, Profile Menu -->
+  <div class="d-flex align-items-center gap-3">
+
+    <!-- Theme Switcher Button (Light / Dark) -->
+    <button (click)="onThemeToggle()" class="theme-toggle-btn d-flex align-items-center gap-2 px-3 py-1.5 rounded-pill" [title]="(currentTheme$ | async) === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+      <i class="bi" [ngClass]="(currentTheme$ | async) === 'dark' ? 'bi-sun-fill text-amber' : 'bi-moon-stars-fill text-purple'"></i>
+      <span class="small font-body fw-semibold text-capitalize d-none d-sm-inline">
+        {{ (currentTheme$ | async) }} Mode
+      </span>
+    </button>
+
+    <!-- Notification Bell -->
+    <div class="position-relative" *ngIf="authService.isLoggedIn()">
+      <button (click)="toggleNotificationsDropdown()" class="app-btn-icon position-relative">
+        <i class="bi bi-bell fs-5"></i>
+        <span class="position-absolute top-0 start-100 translate-middle p-1 bg-accent border border-light rounded-circle">
+          <span class="visually-hidden">New notifications</span>
+        </span>
+      </button>
+
+      <!-- Dropdown -->
+      <div class="dropdown-menu-custom shadow-lg p-3" *ngIf="showNotifications">
+        <div class="d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom">
+          <h6 class="mb-0 font-heading fw-bold">Notifications</h6>
+          <span class="badge badge-subtle-coral">2 New</span>
+        </div>
+        <div class="notification-list">
+          <div *ngFor="let n of notifications" class="notification-item py-2 border-bottom">
+            <div class="d-flex align-items-start gap-2">
+              <i class="bi" [ngClass]="n.icon"></i>
+              <div>
+                <span class="d-block small fw-semibold text-primary">{{ n.title }}</span>
+                <span class="d-block text-tertiary" style="font-size: 0.75rem;">{{ n.time }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Profile Dropdown -->
+    <ng-container *ngIf="currentUser$ | async as user; else loggedOutState">
+      <div class="position-relative">
+        <button (click)="toggleProfileDropdown()" class="user-profile-btn d-flex align-items-center gap-2 border-0 bg-transparent">
+          <div class="avatar-circle">
+            {{ user.username.charAt(0).toUpperCase() }}
+          </div>
+          <div class="d-none d-md-flex flex-column text-start">
+            <span class="small fw-bold font-heading lh-1 text-primary">{{ user.username }}</span>
+            <span class="text-tertiary" style="font-size: 0.7rem;">{{ user.role }}</span>
+          </div>
+          <i class="bi bi-chevron-down text-secondary small ms-1"></i>
+        </button>
+
+        <!-- Profile Menu Dropdown -->
+        <div class="dropdown-menu-custom shadow-lg p-2" *ngIf="showProfileMenu" style="right: 0; left: auto; min-width: 200px;">
+          <div class="p-2 border-bottom mb-1">
+            <span class="d-block small fw-bold font-heading">{{ user.fullName || user.username }}</span>
+            <span class="d-block text-tertiary small">{{ user.email }}</span>
+          </div>
+          <a routerLink="/dashboard" class="dropdown-item-custom py-2 px-3 rounded-2 text-decoration-none d-flex align-items-center gap-2">
+            <i class="bi bi-speedometer2 text-accent"></i>
+            <span class="small font-body">Dashboard</span>
+          </a>
+          <button (click)="onLogout()" class="dropdown-item-custom py-2 px-3 rounded-2 border-0 bg-transparent w-100 text-start d-flex align-items-center gap-2 text-danger">
+            <i class="bi bi-box-arrow-right"></i>
+            <span class="small font-body fw-semibold">Logout Session</span>
+          </button>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Logged Out State Buttons -->
+    <ng-template #loggedOutState>
+      <a routerLink="/login" class="app-btn app-btn-outline app-btn-sm">
+        Employee Login
+      </a>
+      <a routerLink="/admin-login" class="app-btn app-btn-primary app-btn-sm">
+        Admin Portal
+      </a>
+    </ng-template>
+
+  </div>
+</header>

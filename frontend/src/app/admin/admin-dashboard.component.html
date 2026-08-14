@@ -1,0 +1,241 @@
+<div class="admin-dashboard-container p-3 p-md-4">
+  
+  <!-- Page Header -->
+  <app-page-header
+    title="Executive Analytics & Operations Dashboard"
+    subtitle="Real-time backend intelligence, workforce metrics, and visual leave trend analytics"
+    [breadcrumbs]="breadcrumbs">
+    <div class="d-flex align-items-center gap-2">
+      <a routerLink="/admin/employees" class="app-btn app-btn-primary app-btn-sm">
+        <i class="bi bi-people-fill"></i> Employee Directory
+      </a>
+      <a routerLink="/admin/audit-logs" class="app-btn app-btn-outline app-btn-sm">
+        <i class="bi bi-shield-check"></i> Audit Logs
+      </a>
+    </div>
+  </app-page-header>
+
+  <!-- Global Analytics Filter Controls -->
+  <div class="app-card p-3.5 p-md-4 mb-4">
+    <div class="row g-3 align-items-end">
+      
+      <div class="col-12 col-sm-6 col-md-3">
+        <label class="app-form-label mb-1.5"><i class="bi bi-calendar3 me-1"></i> Fiscal Year</label>
+        <select class="app-select form-select" [(ngModel)]="selectedYear" (change)="applyFilters()">
+          <option *ngFor="let y of availableYears" [value]="y">{{ y }}</option>
+        </select>
+      </div>
+
+      <div class="col-12 col-sm-6 col-md-4">
+        <label class="app-form-label mb-1.5"><i class="bi bi-building me-1"></i> Department</label>
+        <select class="app-select form-select" [(ngModel)]="selectedDepartment" (change)="applyFilters()">
+          <option value="ALL">All Departments</option>
+          <option *ngFor="let dept of departments" [value]="dept.id">{{ dept.name }}</option>
+        </select>
+      </div>
+
+      <div class="col-12 col-sm-6 col-md-3">
+        <label class="app-form-label mb-1.5"><i class="bi bi-tag me-1"></i> Leave Category</label>
+        <select class="app-select form-select" [(ngModel)]="selectedLeaveType" (change)="applyFilters()">
+          <option value="ALL">All Categories</option>
+          <option *ngFor="let lt of leaveTypes" [value]="lt.id">{{ lt.name }}</option>
+        </select>
+      </div>
+
+      <div class="col-12 col-sm-6 col-md-2 d-flex align-items-end">
+        <button class="app-btn app-btn-secondary w-100" (click)="resetFilters()">
+          <i class="bi bi-arrow-counterclockwise"></i> Reset
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Loading Skeletons -->
+  <div *ngIf="loading" class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><app-skeleton-loader type="metric"></app-skeleton-loader></div>
+    <div class="col-6 col-md-3"><app-skeleton-loader type="metric"></app-skeleton-loader></div>
+    <div class="col-6 col-md-3"><app-skeleton-loader type="metric"></app-skeleton-loader></div>
+    <div class="col-6 col-md-3"><app-skeleton-loader type="metric"></app-skeleton-loader></div>
+    <div class="col-12 col-lg-6"><app-skeleton-loader type="card" height="300px"></app-skeleton-loader></div>
+    <div class="col-12 col-lg-6"><app-skeleton-loader type="card" height="300px"></app-skeleton-loader></div>
+  </div>
+
+  <div *ngIf="!loading && stats" class="d-flex flex-column gap-4">
+    
+    <!-- 1. Employee Statistics Row -->
+    <div>
+      <h6 class="font-heading fw-bold text-uppercase text-tertiary mb-3 small tracking-wider">Workforce Statistics</h6>
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3">
+        
+        <div class="col">
+          <div class="app-card p-3.5 h-100 d-flex align-items-center justify-content-between">
+            <div class="pe-2">
+              <span class="text-tertiary small d-block mb-1">Total Workforce</span>
+              <h3 class="fw-bold font-heading mb-0 text-primary">{{ stats.totalEmployees }}</h3>
+            </div>
+            <div class="stat-icon-sm bg-accent-subtle text-accent flex-shrink-0"><i class="bi bi-people-fill"></i></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="app-card p-3.5 h-100 d-flex align-items-center justify-content-between">
+            <div class="pe-2">
+              <span class="text-tertiary small d-block mb-1">Active Accounts</span>
+              <h3 class="fw-bold font-heading mb-0 text-emerald">{{ stats.activeEmployees }}</h3>
+            </div>
+            <div class="stat-icon-sm bg-emerald-subtle text-emerald flex-shrink-0"><i class="bi bi-person-check-fill"></i></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="app-card p-3.5 h-100 d-flex align-items-center justify-content-between">
+            <div class="pe-2">
+              <span class="text-tertiary small d-block mb-1">Inactive Users</span>
+              <h3 class="fw-bold font-heading mb-0 text-danger">{{ stats.inactiveEmployees }}</h3>
+            </div>
+            <div class="stat-icon-sm bg-danger-subtle text-danger flex-shrink-0"><i class="bi bi-person-x-fill"></i></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="app-card p-3.5 h-100 d-flex align-items-center justify-content-between">
+            <div class="pe-2">
+              <span class="text-tertiary small d-block mb-1">Managers</span>
+              <h3 class="fw-bold font-heading mb-0 text-purple">{{ stats.totalManagers }}</h3>
+            </div>
+            <div class="stat-icon-sm bg-purple-subtle text-purple flex-shrink-0"><i class="bi bi-person-badge-fill"></i></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="app-card p-3.5 h-100 d-flex align-items-center justify-content-between">
+            <div class="pe-2">
+              <span class="text-tertiary small d-block mb-1">Departments</span>
+              <h3 class="fw-bold font-heading mb-0 text-amber">{{ stats.totalDepartments }}</h3>
+            </div>
+            <div class="stat-icon-sm bg-amber-subtle text-amber flex-shrink-0"><i class="bi bi-building"></i></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 2. Leave Request Statistics Row -->
+    <div>
+      <h6 class="font-heading fw-bold text-uppercase text-tertiary mb-3 small tracking-wider">Leave Application Volume</h6>
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3">
+        
+        <div class="col">
+          <div class="app-card p-3.5 h-100 d-flex align-items-center justify-content-between border-amber">
+            <div class="pe-2">
+              <span class="text-tertiary small d-block mb-1">Pending</span>
+              <h3 class="fw-bold font-heading mb-0 text-amber">{{ stats.pendingRequests }}</h3>
+            </div>
+            <div class="stat-icon-sm bg-amber-subtle text-amber flex-shrink-0"><i class="bi bi-hourglass-split"></i></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="app-card p-3.5 h-100 d-flex align-items-center justify-content-between">
+            <div class="pe-2">
+              <span class="text-tertiary small d-block mb-1">Approved</span>
+              <h3 class="fw-bold font-heading mb-0 text-emerald">{{ stats.approvedRequests }}</h3>
+            </div>
+            <div class="stat-icon-sm bg-emerald-subtle text-emerald flex-shrink-0"><i class="bi bi-check-circle-fill"></i></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="app-card p-3.5 h-100 d-flex align-items-center justify-content-between">
+            <div class="pe-2">
+              <span class="text-tertiary small d-block mb-1">Rejected</span>
+              <h3 class="fw-bold font-heading mb-0 text-danger">{{ stats.rejectedRequests }}</h3>
+            </div>
+            <div class="stat-icon-sm bg-danger-subtle text-danger flex-shrink-0"><i class="bi bi-x-circle-fill"></i></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="app-card p-3.5 h-100 d-flex align-items-center justify-content-between">
+            <div class="pe-2">
+              <span class="text-tertiary small d-block mb-1">Cancelled</span>
+              <h3 class="fw-bold font-heading mb-0 text-secondary">{{ stats.cancelledRequests }}</h3>
+            </div>
+            <div class="stat-icon-sm bg-surface-hover text-secondary flex-shrink-0"><i class="bi bi-dash-circle-fill"></i></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="app-card p-3.5 h-100 d-flex align-items-center justify-content-between border-purple">
+            <div class="pe-2">
+              <span class="text-tertiary small d-block mb-1">On Leave Today</span>
+              <h3 class="fw-bold font-heading mb-0 text-purple">{{ stats.currentlyOnLeaveCount }}</h3>
+            </div>
+            <div class="stat-icon-sm bg-purple-subtle text-purple flex-shrink-0"><i class="bi bi-person-walking"></i></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 3. Chart.js Visual Analytics Canvas Row -->
+    <div class="row g-4">
+      
+      <!-- Chart 1: Status Distribution -->
+      <div class="col-12 col-lg-6">
+        <div class="app-card p-4 h-100 d-flex flex-column">
+          <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+            <h5 class="mb-0 font-heading fw-bold text-primary fs-6">Leave Status Distribution</h5>
+            <app-badge type="amber" variant="subtle">Ratio</app-badge>
+          </div>
+          <div class="chart-container flex-grow-1" style="position: relative; height: 300px;">
+            <canvas #statusChartCanvas></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart 2: Usage by Department -->
+      <div class="col-12 col-lg-6">
+        <div class="app-card p-4 h-100 d-flex flex-column">
+          <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+            <h5 class="mb-0 font-heading fw-bold text-primary fs-6">Leave Usage by Department</h5>
+            <app-badge type="emerald" variant="subtle">Approved Days</app-badge>
+          </div>
+          <div class="chart-container flex-grow-1" style="position: relative; height: 300px;">
+            <canvas #deptChartCanvas></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart 3: Usage by Leave Type -->
+      <div class="col-12 col-lg-6">
+        <div class="app-card p-4 h-100 d-flex flex-column">
+          <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+            <h5 class="mb-0 font-heading fw-bold text-primary fs-6">Leave Usage by Category</h5>
+            <app-badge type="coral" variant="subtle">Categories</app-badge>
+          </div>
+          <div class="chart-container flex-grow-1" style="position: relative; height: 300px;">
+            <canvas #typeChartCanvas></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart 4: Monthly Leave Trend -->
+      <div class="col-12 col-lg-6">
+        <div class="app-card p-4 h-100 d-flex flex-column">
+          <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+            <h5 class="mb-0 font-heading fw-bold text-primary fs-6">Monthly Leave Trend (12 Months)</h5>
+            <app-badge type="purple" variant="subtle">Volume</app-badge>
+          </div>
+          <div class="chart-container flex-grow-1" style="position: relative; height: 300px;">
+            <canvas #trendChartCanvas></canvas>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

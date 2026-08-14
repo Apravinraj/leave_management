@@ -1,0 +1,142 @@
+<div class="container-fluid p-0">
+  
+  <app-page-header 
+    title="System Audit & Security Event Logs" 
+    subtitle="Append-only immutable record of system events, authentication, leave transactions, and admin configuration changes"
+    [breadcrumbs]="breadcrumbs">
+    <div page-actions>
+      <button (click)="loadLogs()" class="app-btn app-btn-secondary app-btn-sm" [disabled]="loading">
+        <i class="bi bi-arrow-clockwise"></i> Refresh Logs
+      </button>
+    </div>
+  </app-page-header>
+
+  <!-- Filter & Search Toolbar Card -->
+  <div class="app-card p-4 mb-4">
+    <div class="row g-3 align-items-end">
+      
+      <!-- Search Input -->
+      <div class="col-12 col-md-4">
+        <label class="app-form-label">Search Audit Log</label>
+        <div class="input-group">
+          <span class="input-group-text bg-surface-hover border-end-0 text-tertiary">
+            <i class="bi bi-search"></i>
+          </span>
+          <input 
+            type="text" 
+            [(ngModel)]="searchTerm" 
+            (ngModelChange)="applyFilters()" 
+            class="app-input border-start-0 ps-0" 
+            placeholder="Search description, user, action, entity..."
+          />
+        </div>
+      </div>
+
+      <!-- Action Type Filter -->
+      <div class="col-6 col-md-3">
+        <label class="app-form-label">Event Action</label>
+        <select [(ngModel)]="actionFilter" (ngModelChange)="applyFilters()" class="app-select">
+          <option *ngFor="let a of availableActions" [value]="a">{{ a }}</option>
+        </select>
+      </div>
+
+      <!-- From Date -->
+      <div class="col-6 col-md-2">
+        <label class="app-form-label">From Date</label>
+        <input type="date" [(ngModel)]="fromDate" (ngModelChange)="applyFilters()" class="app-input" />
+      </div>
+
+      <!-- To Date -->
+      <div class="col-6 col-md-2">
+        <label class="app-form-label">To Date</label>
+        <input type="date" [(ngModel)]="toDate" (ngModelChange)="applyFilters()" class="app-input" />
+      </div>
+
+      <!-- Clear Button -->
+      <div class="col-6 col-md-1">
+        <button (click)="resetFilters()" class="app-btn app-btn-secondary w-100 px-2" title="Clear Filters">
+          <i class="bi bi-x-circle"></i> Clear
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <app-loading-state *ngIf="loading" message="Loading system audit log records..."></app-loading-state>
+
+  <!-- Audit Log Data Table -->
+  <div *ngIf="!loading">
+    
+    <div class="app-table-wrapper" *ngIf="filteredLogs.length > 0; else noLogs">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>Log Ref & Action</th>
+            <th>Triggered By</th>
+            <th>Target Entity</th>
+            <th>Event Description</th>
+            <th class="text-end">Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let log of paginatedLogs">
+            <!-- Log Ref & Action -->
+            <td>
+              <span class="font-monospace text-tertiary small d-block">#LOG-{{ log.id }}</span>
+              <app-badge [type]="getActionBadgeType(log.action)" variant="subtle">
+                {{ log.action }}
+              </app-badge>
+            </td>
+
+            <!-- User -->
+            <td>
+              <span class="fw-bold font-heading text-primary d-block">{{ log.userFullName }}</span>
+              <span class="text-tertiary small font-monospace">&#64;{{ log.username }}</span>
+            </td>
+
+            <!-- Target Entity -->
+            <td>
+              <span class="fw-semibold text-primary font-heading small d-block">{{ log.entityType }}</span>
+              <span class="text-tertiary small font-monospace">Target ID: #{{ log.entityId }}</span>
+            </td>
+
+            <!-- Description -->
+            <td>
+              <span class="text-secondary small font-body text-truncate d-inline-block" style="max-width: 340px;" [title]="log.description">
+                {{ log.description }}
+              </span>
+            </td>
+
+            <!-- Timestamp -->
+            <td class="text-end">
+              <span class="fw-medium text-primary small font-body d-block">{{ log.createdAt | date:'mediumDate' }}</span>
+              <span class="text-tertiary small font-monospace">{{ log.createdAt | date:'mediumTime' }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Pagination Toolbar -->
+      <div class="p-3 border-top bg-surface-hover">
+        <app-pagination
+          [currentPage]="currentPage"
+          [totalItems]="filteredLogs.length"
+          [pageSize]="pageSize"
+          (pageChange)="onPageChange($event)">
+        </app-pagination>
+      </div>
+
+    </div>
+
+    <!-- Empty State -->
+    <ng-template #noLogs>
+      <app-empty-state
+        icon="bi-shield-check"
+        title="No Audit Logs Found"
+        description="No audit events match your search or filter criteria.">
+      </app-empty-state>
+    </ng-template>
+
+  </div>
+
+</div>

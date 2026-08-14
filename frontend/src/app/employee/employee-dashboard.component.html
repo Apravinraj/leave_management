@@ -1,0 +1,54 @@
+<div class="container py-4">
+  <div class="card glass-card border-0 shadow-sm rounded-4 p-4 p-md-5">
+    <div class="d-flex align-items-center gap-3 mb-4">
+      <div class="bg-primary text-white rounded-circle p-3 d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+        <i class="bi bi-person-fill fs-2"></i>
+      </div>
+      <div>
+        <h3 class="fw-bold mb-1">Employee Portal</h3>
+        <span class="badge bg-primary px-3 py-1 rounded-pill">Role: {{ role }}</span>
+      </div>
+    </div>
+    
+    <hr class="my-4">
+
+    <!-- Leave Balances Preview Row -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <div class="p-3 bg-light rounded-3 border">
+          <span class="text-muted small d-block">Annual Leave</span>
+          <span class="fs-4 fw-bold text-primary">18 / 18</span>
+          <span class="text-muted small ms-1">days remaining</span>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="p-3 bg-light rounded-3 border">
+          <span class="text-muted small d-block">Sick Leave</span>
+          <span class="fs-4 fw-bold text-warning">12 / 12</span>
+          <span class="text-muted small ms-1">days remaining</span>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="p-3 bg-light rounded-3 border">
+          <span class="text-muted small d-block">Casual Leave</span>
+          <span class="fs-4 fw-bold text-info">6 / 6</span>
+          <span class="text-muted small ms-1">days remaining</span>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="p-3 bg-light rounded-3 border">
+          <span class="text-muted small d-block">Pending Requests</span>
+          <span class="fs-4 fw-bold text-dark">0</span>
+          <span class="text-muted small ms-1">active</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-info border-0 rounded-3 p-3 d-flex align-items-center gap-3">
+      <i class="bi bi-info-circle-fill fs-4"></i>
+      <div>
+        <strong>Employee Session Active:</strong> You are securely logged into the Employee Portal. Leave application forms, calendar history, and balance tracking modules are active.
+      </div>
+    </div>
+  </div>
+</div>

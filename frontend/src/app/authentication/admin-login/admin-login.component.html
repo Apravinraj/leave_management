@@ -1,0 +1,113 @@
+<div class="container py-5 my-4">
+  <div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-5">
+      <div class="card glass-card border-warning border-opacity-50 shadow-lg rounded-4 p-4 p-sm-5 position-relative overflow-hidden">
+        
+        <!-- Header & Admin Badge -->
+        <div class="text-center mb-4">
+          <span class="badge bg-warning text-dark px-3 py-1.5 rounded-pill mb-3 text-uppercase font-monospace">
+            <i class="bi bi-shield-check me-1"></i> Management Portal
+          </span>
+          <div class="d-inline-flex align-items-center justify-content-center bg-warning bg-opacity-10 text-warning rounded-circle mb-3 p-3" style="width: 75px; height: 75px;">
+            <i class="bi bi-shield-lock-fill fs-1 text-warning"></i>
+          </div>
+          <h2 class="fw-bold text-dark mb-1">Admin & Manager Login</h2>
+          <p class="text-muted small">Restricted access portal for System Administrators & Department Managers</p>
+        </div>
+
+        <!-- Alert Error -->
+        <div *ngIf="loginError" class="alert alert-danger border-0 rounded-3 py-2 px-3 mb-4 d-flex align-items-center gap-2">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span>{{ loginError }}</span>
+        </div>
+
+        <!-- Admin Login Form -->
+        <form [formGroup]="adminForm" (ngSubmit)="onSubmit()">
+          
+          <!-- Role Selection (ADMIN vs MANAGER) -->
+          <div class="mb-3">
+            <label class="form-label text-dark small fw-semibold">Login Role</label>
+            <div class="row g-2">
+              <div class="col-6">
+                <input type="radio" class="btn-check" name="role" id="roleAdmin" value="ADMIN" formControlName="role">
+                <label class="btn btn-outline-warning text-dark w-100 py-2.5 d-flex align-items-center justify-content-center gap-2 rounded-3" for="roleAdmin">
+                  <i class="bi bi-key-fill text-warning"></i>
+                  <span>Administrator</span>
+                </label>
+              </div>
+              <div class="col-6">
+                <input type="radio" class="btn-check" name="role" id="roleManager" value="MANAGER" formControlName="role">
+                <label class="btn btn-outline-warning text-dark w-100 py-2.5 d-flex align-items-center justify-content-center gap-2 rounded-3" for="roleManager">
+                  <i class="bi bi-person-gear text-primary"></i>
+                  <span>Manager</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Username / Email -->
+          <div class="mb-3">
+            <label class="form-label text-dark small fw-semibold">Admin / Manager Username</label>
+            <div class="input-group">
+              <span class="input-group-text border-end-0 bg-light text-muted">
+                <i class="bi bi-person-fill text-warning"></i>
+              </span>
+              <input 
+                type="text" 
+                formControlName="usernameOrEmail"
+                class="form-control border-start-0 bg-light"
+                placeholder="Enter admin username"
+                [ngClass]="{ 'is-invalid': submitted && adminForm.controls['usernameOrEmail'].errors }"
+              />
+            </div>
+            <div *ngIf="submitted && adminForm.controls['usernameOrEmail'].errors" class="text-danger small mt-1">
+              Username is required
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div class="mb-4">
+            <label class="form-label text-dark small fw-semibold">Password</label>
+            <div class="input-group">
+              <span class="input-group-text border-end-0 bg-light text-muted">
+                <i class="bi bi-key text-warning"></i>
+              </span>
+              <input 
+                type="password" 
+                formControlName="password"
+                class="form-control border-start-0 bg-light"
+                placeholder="Enter admin password"
+                [ngClass]="{ 'is-invalid': submitted && adminForm.controls['password'].errors }"
+              />
+            </div>
+            <div *ngIf="submitted && adminForm.controls['password'].errors" class="text-danger small mt-1">
+              Password must be at least 6 characters
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit" class="btn btn-warning btn-lg w-100 py-3 mb-3 d-flex align-items-center justify-content-center gap-2 rounded-3 shadow-sm text-dark fw-bold">
+            <i class="bi bi-shield-lock-fill"></i>
+            <span>Authenticate Management Session</span>
+          </button>
+
+        </form>
+
+        <!-- Link back to Employee Login -->
+        <div class="position-relative text-center my-4">
+          <hr class="border-secondary border-opacity-25 my-0">
+          <span class="position-absolute top-50 start-50 translate-middle px-3 text-muted small bg-white rounded-pill">OR</span>
+        </div>
+
+        <div class="text-center pt-2">
+          <p class="text-muted small mb-2">Standard employee looking for leave requests?</p>
+          <a routerLink="/login" class="btn btn-outline-primary w-100 py-2.5 d-inline-flex align-items-center justify-content-center gap-2 text-decoration-none rounded-3 fw-semibold">
+            <i class="bi bi-person-fill"></i>
+            <span>Switch to Employee Login</span>
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>

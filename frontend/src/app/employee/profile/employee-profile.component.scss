@@ -1,0 +1,22 @@
+.profile-avatar-box {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background-color: var(--accent-light);
+  color: var(--accent-color);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--accent-color);
+}
+
+.text-accent { color: var(--accent-color) !important; }
+.text-emerald { color: var(--emerald-color) !important; }
+.text-purple { color: var(--purple-color) !important; }
+.text-primary { color: var(--text-primary) !important; }
+.text-secondary { color: var(--text-secondary) !important; }
+.text-tertiary { color: var(--text-tertiary) !important; }
+.bg-surface-hover { background-color: var(--bg-surface-hover) !important; }

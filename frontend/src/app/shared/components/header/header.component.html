@@ -1,0 +1,137 @@
+<nav class="navbar navbar-expand-lg navbar-dark gradient-header shadow-sm px-4 py-2">
+  <div class="container-fluid">
+    <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-white fs-4" routerLink="/">
+      <i class="bi bi-calendar-check-fill text-warning fs-3"></i>
+      <span>Leave Management System</span>
+    </a>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarContent">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4 gap-1" *ngIf="authService.isLoggedIn()">
+        <li class="nav-item">
+          <a class="nav-link text-white fw-semibold px-3 py-2 rounded-3" routerLink="/dashboard" routerLinkActive="active">
+            <i class="bi bi-speedometer2 me-1"></i> Dashboard
+          </a>
+        </li>
+        <li class="nav-item" *ngIf="authService.getUserRole() === 'EMPLOYEE' || authService.getUserRole() === 'MANAGER'">
+          <a class="nav-link text-white-50 fw-semibold px-3 py-2 rounded-3" routerLink="/employee" routerLinkActive="active">
+            <i class="bi bi-person me-1"></i> Employee Portal
+          </a>
+        </li>
+        <li class="nav-item" *ngIf="authService.getUserRole() === 'MANAGER'">
+          <a class="nav-link text-white-50 fw-semibold px-3 py-2 rounded-3" routerLink="/manager" routerLinkActive="active">
+            <i class="bi bi-people me-1"></i> Manager Portal
+          </a>
+        </li>
+        <li class="nav-item" *ngIf="authService.getUserRole() === 'ADMIN'">
+          <a class="nav-link text-white-50 fw-semibold px-3 py-2 rounded-3" routerLink="/admin" routerLinkActive="active">
+            <i class="bi bi-shield-lock me-1"></i> Admin Console
+          </a>
+        </li>
+      </ul>
+
+      <div class="d-flex align-items-center gap-3 ms-auto">
+        <!-- API Status Badge -->
+        <span class="badge rounded-pill px-3 py-2 d-flex align-items-center gap-2"
+              [ngClass]="{
+                'bg-success badge-pulse': backendStatus === 'UP',
+                'bg-danger': backendStatus === 'DOWN',
+                'bg-warning text-dark': backendStatus === 'CHECKING'
+              }">
+          <i class="bi" [ngClass]="{
+            'bi-check-circle-fill': backendStatus === 'UP',
+            'bi-exclamation-triangle-fill': backendStatus === 'DOWN',
+            'bi-arrow-repeat spin': backendStatus === 'CHECKING'
+          }"></i>
+          API: {{ backendStatus }}
+        </span>
+
+        <!-- Logged In User Actions & Notifications -->
+        <ng-container *ngIf="currentUser$ | async as user; else loggedOutActions">
+          
+          <!-- Notification Bell Dropdown Button -->
+          <div class="position-relative">
+            <button 
+              (click)="toggleNotifDropdown()" 
+              class="btn btn-outline-light rounded-circle p-2 position-relative d-flex align-items-center justify-content-center" 
+              style="width: 40px; height: 40px;"
+              title="In-App Notifications">
+              <i class="bi bi-bell-fill fs-5"></i>
+              <span *ngIf="(unreadCount$ | async) as count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.7rem;">
+                {{ count > 99 ? '99+' : count }}
+              </span>
+            </button>
+
+            <!-- Dropdown Panel -->
+            <div *ngIf="showNotifDropdown" class="notification-dropdown-panel shadow-lg rounded-3 position-absolute end-0 mt-2 bg-surface text-primary p-0 overflow-hidden" style="width: 340px; z-index: 1050;">
+              <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-surface-hover">
+                <span class="fw-bold font-heading small text-uppercase">Notifications</span>
+                <button (click)="markAllAsRead($event)" class="btn btn-link p-0 text-accent small text-decoration-none fw-semibold">
+                  Mark all read
+                </button>
+              </div>
+
+              <div class="notif-list-scroll overflow-auto" style="max-height: 300px;">
+                <div *ngIf="loadingNotifs" class="p-4 text-center text-tertiary small">
+                  <div class="spinner-border spinner-border-sm me-1"></div> Loading...
+                </div>
+
+                <div *ngIf="!loadingNotifs && notifications.length === 0" class="p-4 text-center text-tertiary small">
+                  No notifications found.
+                </div>
+
+                <div *ngFor="let item of notifications" 
+                     (click)="markAsRead(item, $event)" 
+                     class="p-3 border-bottom notif-item cursor-pointer" 
+                     [class.bg-accent-subtle]="!item.isRead">
+                  <div class="d-flex align-items-start justify-content-between gap-2">
+                    <span class="fw-semibold font-heading text-primary small d-block mb-1">{{ item.title }}</span>
+                    <span *ngIf="!item.isRead" class="badge bg-coral rounded-circle p-1 mt-1" style="width: 8px; height: 8px;"></span>
+                  </div>
+                  <p class="mb-1 text-secondary small font-body text-truncate-2">{{ item.message }}</p>
+                  <span class="text-tertiary font-monospace" style="font-size: 0.7rem;">{{ item.createdAt | date:'shortTime' }}</span>
+                </div>
+              </div>
+
+              <div class="p-2 text-center border-top bg-surface-hover">
+                <a routerLink="/notifications" (click)="showNotifDropdown = false" class="text-accent small fw-bold text-decoration-none">
+                  View All Notifications <i class="bi bi-arrow-right"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- User Badge Profile Info -->
+          <div class="d-flex align-items-center gap-2 bg-white bg-opacity-10 px-3 py-1.5 rounded-pill border border-white border-opacity-25 text-white">
+            <i class="bi bi-person-circle fs-5"></i>
+            <div class="d-flex flex-column text-start">
+              <span class="small fw-bold lh-1">{{ user.username }}</span>
+              <span class="badge bg-warning text-dark px-1.5 py-0 mt-0.5" style="font-size: 0.65rem;">
+                {{ user.role }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Logout Button -->
+          <button (click)="onLogout()" class="btn btn-outline-light btn-sm px-3 rounded-pill d-flex align-items-center gap-1">
+            <i class="bi bi-box-arrow-right"></i>
+            <span>Logout</span>
+          </button>
+        </ng-container>
+
+        <!-- Logged Out Actions -->
+        <ng-template #loggedOutActions>
+          <a routerLink="/login" class="btn btn-outline-light btn-sm px-3 rounded-pill">
+            <i class="bi bi-person-fill me-1"></i> Employee Login
+          </a>
+          <a routerLink="/admin-login" class="btn btn-warning btn-sm px-3 rounded-pill text-dark fw-bold">
+            <i class="bi bi-shield-lock-fill me-1"></i> Admin Portal
+          </a>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+</nav>

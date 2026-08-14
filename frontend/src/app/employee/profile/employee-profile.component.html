@@ -1,0 +1,204 @@
+<div class="container-fluid p-0">
+  
+  <app-page-header 
+    title="Employee Profile Management" 
+    subtitle="View and update allowed personal details. System employment records are protected."
+    [breadcrumbs]="breadcrumbs">
+    <div page-actions>
+      <button (click)="loadProfile()" class="app-btn app-btn-secondary app-btn-sm" [disabled]="loading || saving">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+  </app-page-header>
+
+  <app-loading-state *ngIf="loading" message="Loading employee profile details..."></app-loading-state>
+
+  <div *ngIf="!loading && profileData" class="row g-4">
+    
+    <!-- Profile Summary Banner Card -->
+    <div class="col-12">
+      <div class="app-card p-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="profile-avatar-box">
+            {{ profileData.firstName.charAt(0) }}{{ profileData.lastName.charAt(0) }}
+          </div>
+          <div>
+            <h4 class="fw-bold font-heading mb-1">{{ profileData.fullName }}</h4>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <app-badge type="emerald">{{ profileData.employeeCode }}</app-badge>
+              <span class="text-secondary small">•</span>
+              <span class="small text-secondary font-body">{{ profileData.designation || 'Staff Member' }}</span>
+              <span class="text-secondary small">•</span>
+              <app-badge [type]="profileData.status === 'ACTIVE' ? 'emerald' : 'danger'" variant="solid">
+                {{ profileData.status }}
+              </app-badge>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <button type="submit" form="profileForm" class="app-btn app-btn-primary" [disabled]="saving">
+            <i class="bi bi-check-lg"></i>
+            <span>{{ saving ? 'Saving Changes...' : 'Save Profile' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Profile Form Grid -->
+    <div class="col-12 col-lg-8">
+      <form [formGroup]="profileForm" id="profileForm" (ngSubmit)="onSubmit()">
+        
+        <!-- SECTION 1: Personal Information -->
+        <div class="app-card p-4 mb-4">
+          <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <i class="bi bi-person-lines-fill text-accent fs-5"></i>
+            <h5 class="mb-0 font-heading fw-bold">Personal Information</h5>
+            <span class="badge badge-subtle-coral ms-auto">Editable</span>
+          </div>
+
+          <div class="row g-3">
+            <!-- First Name -->
+            <div class="col-md-6">
+              <label class="app-form-label">First Name *</label>
+              <input 
+                type="text" 
+                formControlName="firstName" 
+                class="app-input" 
+                placeholder="Enter first name"
+                [ngClass]="{ 'is-invalid': submitted && profileForm.controls['firstName'].errors }"
+              />
+              <div *ngIf="submitted && profileForm.controls['firstName'].errors" class="text-danger small mt-1">
+                First name is required (2-50 chars)
+              </div>
+            </div>
+
+            <!-- Last Name -->
+            <div class="col-md-6">
+              <label class="app-form-label">Last Name *</label>
+              <input 
+                type="text" 
+                formControlName="lastName" 
+                class="app-input" 
+                placeholder="Enter last name"
+                [ngClass]="{ 'is-invalid': submitted && profileForm.controls['lastName'].errors }"
+              />
+              <div *ngIf="submitted && profileForm.controls['lastName'].errors" class="text-danger small mt-1">
+                Last name is required
+              </div>
+            </div>
+
+            <!-- Date of Birth -->
+            <div class="col-md-6">
+              <label class="app-form-label">Date of Birth</label>
+              <input 
+                type="date" 
+                formControlName="dateOfBirth" 
+                class="app-input"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: Contact Information -->
+        <div class="app-card p-4">
+          <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <i class="bi bi-telephone-fill text-emerald fs-5"></i>
+            <h5 class="mb-0 font-heading fw-bold">Contact Information</h5>
+          </div>
+
+          <div class="row g-3">
+            <!-- Email (Read Only) -->
+            <div class="col-md-6">
+              <label class="app-form-label">Email Address (Read Only)</label>
+              <div class="input-group">
+                <input 
+                  type="email" 
+                  [value]="profileData.email" 
+                  class="app-input bg-surface-hover" 
+                  readonly 
+                />
+                <span class="input-group-text bg-surface-hover border-start-0 text-tertiary">
+                  <i class="bi bi-lock-fill"></i>
+                </span>
+              </div>
+              <span class="text-tertiary small d-block mt-1">Email is tied to official user login.</span>
+            </div>
+
+            <!-- Phone Number (Editable) -->
+            <div class="col-md-6">
+              <label class="app-form-label">Phone Number</label>
+              <input 
+                type="tel" 
+                formControlName="phone" 
+                class="app-input" 
+                placeholder="+1 (555) 000-0000"
+                [ngClass]="{ 'is-invalid': submitted && profileForm.controls['phone'].errors }"
+              />
+              <div *ngIf="submitted && profileForm.controls['phone'].errors" class="text-danger small mt-1">
+                Please enter a valid phone number
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- SECTION 3: Employment Information (Protected Read-Only System Details) -->
+    <div class="col-12 col-lg-4">
+      <div class="app-card p-4">
+        <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-building-lock text-purple fs-5"></i>
+            <h5 class="mb-0 font-heading fw-bold">Employment Details</h5>
+          </div>
+          <app-badge type="purple" variant="outline">Read-Only</app-badge>
+        </div>
+
+        <div class="employment-detail-list d-flex flex-column gap-3">
+          
+          <div class="p-3 rounded-3 bg-surface-hover">
+            <span class="text-tertiary small d-block font-heading text-uppercase">Employee Code</span>
+            <span class="fw-bold text-primary fs-6 font-monospace">{{ profileData.employeeCode }}</span>
+          </div>
+
+          <div class="p-3 rounded-3 bg-surface-hover">
+            <span class="text-tertiary small d-block font-heading text-uppercase">System Role</span>
+            <app-badge [type]="profileData.role === 'ADMIN' ? 'purple' : (profileData.role === 'MANAGER' ? 'amber' : 'emerald')">
+              {{ profileData.role }}
+            </app-badge>
+          </div>
+
+          <div class="p-3 rounded-3 bg-surface-hover">
+            <span class="text-tertiary small d-block font-heading text-uppercase">Department</span>
+            <span class="fw-semibold text-primary">{{ profileData.departmentName || 'General Staff' }}</span>
+          </div>
+
+          <div class="p-3 rounded-3 bg-surface-hover">
+            <span class="text-tertiary small d-block font-heading text-uppercase">Designation</span>
+            <span class="fw-semibold text-primary">{{ profileData.designation || 'N/A' }}</span>
+          </div>
+
+          <div class="p-3 rounded-3 bg-surface-hover">
+            <span class="text-tertiary small d-block font-heading text-uppercase">Assigned Manager</span>
+            <span class="fw-semibold text-primary">{{ profileData.managerName || 'Direct Department Head' }}</span>
+          </div>
+
+          <div class="p-3 rounded-3 bg-surface-hover">
+            <span class="text-tertiary small d-block font-heading text-uppercase">Date of Joining</span>
+            <span class="fw-semibold text-primary">{{ profileData.joiningDate | date:'longDate' }}</span>
+          </div>
+
+        </div>
+
+        <div class="alert alert-info border-0 rounded-3 p-3 mt-4 mb-0 small text-secondary">
+          <i class="bi bi-shield-info me-1 text-accent"></i>
+          <strong>Policy Note:</strong> Employment records (Manager, Department, Role) can only be updated by System Administrators.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>

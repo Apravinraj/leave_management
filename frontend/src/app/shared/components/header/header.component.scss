@@ -1,0 +1,35 @@
+:host {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  z-index: 1040;
+  display: block;
+}
+
+.gradient-header {
+  height: 60px;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  100% { transform: rotate(360deg); }
+}
+
+.notification-dropdown-panel {
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-surface) !important;
+}
+
+.notif-item {
+  transition: background-color 0.2s ease;
+  &:hover {
+    background-color: var(--bg-surface-hover) !important;
+  }
+}

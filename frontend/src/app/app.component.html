@@ -1,0 +1,22 @@
+<div class="app-shell-layout" [class.has-topnav]="authService.isLoggedIn()">
+  
+  <!-- Top Navigation Header (FIXED AT TOP) -->
+  <app-topnav (toggleSidebar)="toggleSidebar()" *ngIf="authService.isLoggedIn()"></app-topnav>
+
+  <!-- Main Shell Container -->
+  <div class="app-shell-body d-flex">
+    
+    <!-- Role-Adapted Sidebar (FIXED AT LEFT) -->
+    <app-sidebar [isCollapsed]="sidebarCollapsed" *ngIf="authService.isLoggedIn()"></app-sidebar>
+
+    <!-- Main Content Area -->
+    <main class="app-content-area flex-grow-1 p-3 p-md-4">
+      <router-outlet></router-outlet>
+    </main>
+
+  </div>
+
+  <!-- Global Toast Notification Stack -->
+  <app-toast></app-toast>
+
+</div>

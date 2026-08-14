@@ -1,0 +1,10 @@
+.cursor-pointer {
+  cursor: pointer;
+  user-select: none;
+}
+
+.text-accent { color: var(--accent-color) !important; }
+.text-primary { color: var(--text-primary) !important; }
+.text-secondary { color: var(--text-secondary) !important; }
+.text-tertiary { color: var(--text-tertiary) !important; }
+.bg-surface-hover { background-color: var(--bg-surface-hover) !important; }

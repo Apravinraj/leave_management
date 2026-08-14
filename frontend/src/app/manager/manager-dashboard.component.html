@@ -1,0 +1,157 @@
+<div class="container-fluid p-0">
+  
+  <app-page-header 
+    title="Manager Command Center" 
+    subtitle="Team leave tracking, currently active leave rosters, and pending review requests"
+    [breadcrumbs]="breadcrumbs">
+    <div page-actions>
+      <a routerLink="/manager/approvals" class="app-btn app-btn-primary app-btn-sm">
+        <i class="bi bi-check2-square"></i> Review Pending Approvals ({{ stats?.pendingRequestsCount || 0 }})
+      </a>
+      <button (click)="loadDashboardData()" class="app-btn app-btn-secondary app-btn-sm" [disabled]="loading">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+  </app-page-header>
+
+  <app-loading-state *ngIf="loading" message="Gathering team metrics and leave schedules..."></app-loading-state>
+
+  <div *ngIf="!loading && stats" class="row g-4">
+    
+    <!-- Metric Card 1: Total Team Members -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="app-card p-4 d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-tertiary small font-heading text-uppercase d-block mb-1">Total Team Members</span>
+          <h3 class="fw-bold font-heading mb-0 text-primary">{{ stats.totalTeamMembers }}</h3>
+          <span class="small text-secondary font-body mt-1 d-block">Assigned Employees</span>
+        </div>
+        <div class="stat-icon-box bg-accent-subtle text-accent">
+          <i class="bi bi-people-fill fs-3"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metric Card 2: Pending Requests -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="app-card p-4 d-flex align-items-center justify-content-between" [class.border-amber]="stats.pendingRequestsCount > 0">
+        <div>
+          <span class="text-tertiary small font-heading text-uppercase d-block mb-1">Pending Approvals</span>
+          <h3 class="fw-bold font-heading mb-0 text-amber">{{ stats.pendingRequestsCount }}</h3>
+          <span class="small text-secondary font-body mt-1 d-block">Awaiting Action</span>
+        </div>
+        <div class="stat-icon-box bg-amber-subtle text-amber">
+          <i class="bi bi-hourglass-split fs-3"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metric Card 3: Approved Leaves -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="app-card p-4 d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-tertiary small font-heading text-uppercase d-block mb-1">Approved Leaves</span>
+          <h3 class="fw-bold font-heading mb-0 text-emerald">{{ stats.approvedRequestsCount }}</h3>
+          <span class="small text-secondary font-body mt-1 d-block">This Year</span>
+        </div>
+        <div class="stat-icon-box bg-emerald-subtle text-emerald">
+          <i class="bi bi-check-circle-fill fs-3"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metric Card 4: Employees Currently On Leave -->
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="app-card p-4 d-flex align-items-center justify-content-between" [class.border-purple]="stats.currentlyOnLeaveCount > 0">
+        <div>
+          <span class="text-tertiary small font-heading text-uppercase d-block mb-1">Currently On Leave</span>
+          <h3 class="fw-bold font-heading mb-0 text-purple">{{ stats.currentlyOnLeaveCount }}</h3>
+          <span class="small text-secondary font-body mt-1 d-block">Active Today</span>
+        </div>
+        <div class="stat-icon-box bg-purple-subtle text-purple">
+          <i class="bi bi-person-walking fs-3"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Currently On Leave Roster Card -->
+    <div class="col-12 col-lg-6">
+      <div class="app-card p-4 h-100">
+        <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-person-check-fill text-purple fs-5"></i>
+            <h5 class="mb-0 font-heading fw-bold">Employees Currently On Leave</h5>
+          </div>
+          <app-badge type="purple">{{ currentlyOnLeave.length }} Active</app-badge>
+        </div>
+
+        <div *ngIf="currentlyOnLeave.length > 0; else noActiveLeave" class="d-flex flex-column gap-3">
+          <div *ngFor="let r of currentlyOnLeave" class="p-3 rounded-3 bg-surface-hover d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+              <div class="avatar-sm bg-purple-subtle text-purple">
+                {{ r.employeeName.charAt(0) }}
+              </div>
+              <div>
+                <h6 class="mb-0 font-heading fw-bold text-primary">{{ r.employeeName }}</h6>
+                <span class="text-tertiary small">{{ r.leaveTypeName }} ({{ r.numberOfDays }}d)</span>
+              </div>
+            </div>
+            <div class="text-end">
+              <span class="d-block small text-secondary font-body">Return Date</span>
+              <span class="fw-semibold text-primary small">{{ r.endDate | date:'mediumDate' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #noActiveLeave>
+          <app-empty-state
+            icon="bi-calendar-check"
+            title="No Active Leaves Today"
+            description="All team members are currently present at work today.">
+          </app-empty-state>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- Upcoming Team Leaves Roster Card -->
+    <div class="col-12 col-lg-6">
+      <div class="app-card p-4 h-100">
+        <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-calendar-event-fill text-accent fs-5"></i>
+            <h5 class="mb-0 font-heading fw-bold">Upcoming Team Leaves</h5>
+          </div>
+          <app-badge type="coral">{{ upcomingLeaves.length }} Scheduled</app-badge>
+        </div>
+
+        <div *ngIf="upcomingLeaves.length > 0; else noUpcoming" class="d-flex flex-column gap-3">
+          <div *ngFor="let r of upcomingLeaves" class="p-3 rounded-3 bg-surface-hover d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center gap-3">
+              <div class="avatar-sm bg-accent-subtle text-accent">
+                {{ r.employeeName.charAt(0) }}
+              </div>
+              <div>
+                <h6 class="mb-0 font-heading fw-bold text-primary">{{ r.employeeName }}</h6>
+                <span class="text-tertiary small">{{ r.leaveTypeName }} ({{ r.numberOfDays }}d)</span>
+              </div>
+            </div>
+            <div class="text-end">
+              <span class="d-block small text-secondary font-body">{{ r.startDate | date:'shortDate' }} - {{ r.endDate | date:'shortDate' }}</span>
+              <app-badge type="emerald" variant="subtle">Approved</app-badge>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #noUpcoming>
+          <app-empty-state
+            icon="bi-calendar-minus"
+            title="No Upcoming Team Leaves"
+            description="No scheduled team leave approvals found for future dates.">
+          </app-empty-state>
+        </ng-template>
+      </div>
+    </div>
+
+  </div>
+
+</div>

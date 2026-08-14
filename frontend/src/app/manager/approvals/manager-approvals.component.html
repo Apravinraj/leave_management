@@ -1,0 +1,292 @@
+<div class="container-fluid p-0">
+  
+  <app-page-header 
+    title="Team Leave Requests & Approvals" 
+    subtitle="Review pending team leave applications, view details, approve or record rejection reasons"
+    [breadcrumbs]="breadcrumbs">
+    <div page-actions>
+      <button (click)="loadTeamRequests()" class="app-btn app-btn-secondary app-btn-sm" [disabled]="loading">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+  </app-page-header>
+
+  <!-- Filter & Search Toolbar Card -->
+  <div class="app-card p-4 mb-4">
+    
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      
+      <!-- Filter Tabs -->
+      <div class="d-flex align-items-center gap-2">
+        <button (click)="activeTab = 'PENDING'; applyFilter()" class="app-btn app-btn-sm" [ngClass]="activeTab === 'PENDING' ? 'app-btn-primary' : 'app-btn-outline'">
+          <i class="bi bi-hourglass-split me-1"></i> Pending Approvals
+        </button>
+        <button (click)="activeTab = 'ALL'; applyFilter()" class="app-btn app-btn-sm" [ngClass]="activeTab === 'ALL' ? 'app-btn-primary' : 'app-btn-outline'">
+          All Team History ({{ requests.length }})
+        </button>
+      </div>
+
+      <!-- Search Bar -->
+      <div style="min-width: 280px;">
+        <div class="input-group">
+          <span class="input-group-text bg-surface-hover border-end-0 text-tertiary">
+            <i class="bi bi-search"></i>
+          </span>
+          <input 
+            type="text" 
+            [(ngModel)]="searchTerm" 
+            (ngModelChange)="applyFilter()" 
+            class="app-input border-start-0 ps-0" 
+            placeholder="Search employee, type, code..."
+          />
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <app-loading-state *ngIf="loading" message="Fetching team leave request records..."></app-loading-state>
+
+  <!-- Approvals Table -->
+  <div *ngIf="!loading">
+    
+    <div class="app-table-wrapper" *ngIf="filteredRequests.length > 0; else noRequests">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>Employee</th>
+            <th>Leave Type</th>
+            <th>Period</th>
+            <th>Days</th>
+            <th>Reason</th>
+            <th>Applied Date</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of paginatedRequests">
+            <!-- Employee Column -->
+            <td>
+              <span class="fw-bold font-heading text-primary d-block">{{ r.employeeName }}</span>
+              <span class="text-tertiary small font-monospace">{{ r.employeeCode }}</span>
+            </td>
+
+            <!-- Leave Type Column -->
+            <td>
+              <span class="fw-semibold text-primary font-heading">{{ r.leaveTypeName }}</span>
+            </td>
+
+            <!-- Period Column -->
+            <td>
+              <span class="d-block font-body small fw-medium">{{ r.startDate | date:'mediumDate' }}</span>
+              <span class="d-block text-tertiary small">to {{ r.endDate | date:'mediumDate' }}</span>
+            </td>
+
+            <!-- Days Column -->
+            <td>
+              <span class="fw-bold text-accent fs-6">{{ r.numberOfDays }} d</span>
+            </td>
+
+            <!-- Reason Column -->
+            <td>
+              <span class="text-secondary small font-body text-truncate d-inline-block" style="max-width: 220px;" [title]="r.reason">
+                {{ r.reason }}
+              </span>
+            </td>
+
+            <!-- Applied Date Column -->
+            <td>
+              <span class="text-secondary small">{{ r.appliedAt | date:'shortDate' }}</span>
+            </td>
+
+            <!-- Status Column -->
+            <td>
+              <app-badge [type]="getBadgeType(r.status)" variant="subtle">
+                {{ r.status }}
+              </app-badge>
+
+              <div *ngIf="r.status === 'APPROVED' && r.reviewedBy" class="text-tertiary small mt-1">
+                Approved by {{ r.reviewedBy }}
+              </div>
+              <div *ngIf="r.status === 'REJECTED'" class="text-danger small mt-1" [title]="r.rejectionReason">
+                <i class="bi bi-x-circle me-1"></i> {{ r.rejectionReason }}
+              </div>
+            </td>
+
+            <!-- Actions Column -->
+            <td class="text-end">
+              <div class="d-flex align-items-center justify-content-end gap-1">
+                
+                <!-- View Details Button -->
+                <button (click)="openDetailsModal(r)" class="app-btn app-btn-secondary app-btn-sm" title="View Application Details">
+                  <i class="bi bi-eye-fill"></i>
+                </button>
+
+                <!-- Approve Button (ONLY for PENDING) -->
+                <button 
+                  *ngIf="r.status === 'PENDING'" 
+                  (click)="openApproveModal(r)" 
+                  class="app-btn app-btn-success app-btn-sm" 
+                  title="Approve Leave Application">
+                  <i class="bi bi-check-lg"></i> Approve
+                </button>
+
+                <!-- Reject Button (ONLY for PENDING) -->
+                <button 
+                  *ngIf="r.status === 'PENDING'" 
+                  (click)="openRejectModal(r)" 
+                  class="app-btn app-btn-danger app-btn-sm" 
+                  title="Reject Leave Application">
+                  <i class="bi bi-x-lg"></i> Reject
+                </button>
+
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Pagination Toolbar -->
+      <div class="p-3 border-top bg-surface-hover">
+        <app-pagination
+          [currentPage]="currentPage"
+          [totalItems]="filteredRequests.length"
+          [pageSize]="pageSize"
+          (pageChange)="onPageChange($event)">
+        </app-pagination>
+      </div>
+
+    </div>
+
+    <!-- Empty State -->
+    <ng-template #noRequests>
+      <app-empty-state
+        icon="bi-check-all"
+        [title]="activeTab === 'PENDING' ? 'No Pending Approvals' : 'No Team Requests Found'"
+        [description]="activeTab === 'PENDING' ? 'All submitted team leave applications have been reviewed.' : 'No team leave history matching your search filter.'">
+      </app-empty-state>
+    </ng-template>
+
+  </div>
+
+  <!-- View Details Modal Overlay -->
+  <app-modal
+    [isOpen]="showDetailsModal"
+    [title]="'Leave Application Details #' + selectedRequestDetails?.id"
+    size="md"
+    (close)="closeDetailsModal()">
+    
+    <div *ngIf="selectedRequestDetails" class="d-flex flex-column gap-3">
+      
+      <div class="p-3 rounded-3 bg-surface-hover d-flex align-items-center justify-content-between">
+        <div>
+          <span class="text-tertiary small d-block font-heading text-uppercase">Employee</span>
+          <span class="fw-bold text-primary font-heading">{{ selectedRequestDetails.employeeName }} ({{ selectedRequestDetails.employeeCode }})</span>
+        </div>
+        <app-badge [type]="getBadgeType(selectedRequestDetails.status)">
+          {{ selectedRequestDetails.status }}
+        </app-badge>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-6">
+          <span class="text-tertiary small d-block font-heading text-uppercase">Leave Category</span>
+          <span class="fw-semibold text-primary">{{ selectedRequestDetails.leaveTypeName }}</span>
+        </div>
+        <div class="col-6">
+          <span class="text-tertiary small d-block font-heading text-uppercase">Duration</span>
+          <span class="fw-bold text-accent fs-6">{{ selectedRequestDetails.numberOfDays }} Day(s)</span>
+        </div>
+        <div class="col-6">
+          <span class="text-tertiary small d-block font-heading text-uppercase">Start Date</span>
+          <span class="fw-semibold text-primary">{{ selectedRequestDetails.startDate | date:'longDate' }}</span>
+        </div>
+        <div class="col-6">
+          <span class="text-tertiary small d-block font-heading text-uppercase">End Date</span>
+          <span class="fw-semibold text-primary">{{ selectedRequestDetails.endDate | date:'longDate' }}</span>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-3 bg-surface-hover">
+        <span class="text-tertiary small d-block font-heading text-uppercase mb-1">Reason for Leave</span>
+        <p class="mb-0 text-primary font-body">{{ selectedRequestDetails.reason }}</p>
+      </div>
+
+      <div *ngIf="selectedRequestDetails.status === 'REJECTED'" class="p-3 rounded-3 bg-danger-subtle border border-danger">
+        <span class="text-danger small fw-bold d-block font-heading text-uppercase mb-1">Rejection Reason</span>
+        <p class="mb-0 text-danger font-body">{{ selectedRequestDetails.rejectionReason }}</p>
+      </div>
+
+      <div *ngIf="selectedRequestDetails.reviewedBy" class="text-tertiary small border-top pt-2">
+        Reviewed by <strong>{{ selectedRequestDetails.reviewedBy }}</strong> on {{ selectedRequestDetails.reviewedAt | date:'medium' }}
+      </div>
+
+    </div>
+
+    <div modal-footer class="d-flex align-items-center justify-content-between w-100">
+      <button (click)="closeDetailsModal()" class="app-btn app-btn-secondary">Close</button>
+      
+      <div *ngIf="selectedRequestDetails && selectedRequestDetails.status === 'PENDING'" class="d-flex align-items-center gap-2">
+        <button (click)="closeDetailsModal(); openRejectModal(selectedRequestDetails)" class="app-btn app-btn-danger">
+          Reject
+        </button>
+        <button (click)="closeDetailsModal(); openApproveModal(selectedRequestDetails)" class="app-btn app-btn-success">
+          Approve
+        </button>
+      </div>
+    </div>
+  </app-modal>
+
+  <!-- Approve Confirmation Dialog Overlay -->
+  <app-confirm-dialog
+    [isOpen]="showApproveConfirmModal"
+    title="Confirm Leave Approval"
+    [message]="'Are you sure you want to APPROVE the leave request for ' + requestToApprove?.employeeName + ' (' + requestToApprove?.numberOfDays + ' day(s) of ' + requestToApprove?.leaveTypeName + ')? This will deduct pending balance and update used leave balance.'"
+    confirmLabel="Approve Application"
+    type="primary"
+    (confirm)="confirmApprove()"
+    (cancel)="cancelApproveModal()">
+  </app-confirm-dialog>
+
+  <!-- Reject Modal Overlay (With Mandatory Rejection Reason) -->
+  <app-modal
+    [isOpen]="showRejectModal"
+    title="Reject Leave Application"
+    size="md"
+    (close)="closeRejectModal()">
+    
+    <div *ngIf="requestToReject" class="d-flex flex-column gap-3">
+      
+      <div class="alert alert-warning border-0 rounded-3 p-3 mb-0 small">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        Rejecting leave request for <strong>{{ requestToReject.employeeName }}</strong> ({{ requestToReject.numberOfDays }}d of {{ requestToReject.leaveTypeName }}). Pending days will be released back to available balance.
+      </div>
+
+      <div>
+        <label class="app-form-label">Mandatory Rejection Reason *</label>
+        <textarea 
+          [(ngModel)]="rejectionReasonInput" 
+          rows="4" 
+          class="app-textarea" 
+          placeholder="Please state the specific reason for rejecting this leave request (required)..."
+          [class.is-invalid]="rejectionReasonError"
+        ></textarea>
+        <div *ngIf="rejectionReasonError" class="text-danger small mt-1">
+          {{ rejectionReasonError }}
+        </div>
+      </div>
+
+    </div>
+
+    <div modal-footer class="d-flex align-items-center justify-content-end gap-2 w-100">
+      <button (click)="closeRejectModal()" class="app-btn app-btn-secondary" [disabled]="rejecting">Cancel</button>
+      <button (click)="submitReject()" class="app-btn app-btn-danger" [disabled]="rejecting || !rejectionReasonInput.trim()">
+        <i class="bi bi-x-circle-fill"></i>
+        <span>{{ rejecting ? 'Rejecting...' : 'Reject Request' }}</span>
+      </button>
+    </div>
+  </app-modal>
+
+</div>

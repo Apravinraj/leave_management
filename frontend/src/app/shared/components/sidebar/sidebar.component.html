@@ -1,0 +1,43 @@
+<aside class="app-sidebar" [class.collapsed]="isCollapsed">
+  
+  <!-- Sidebar Role Header Badge -->
+  <div class="sidebar-role-header px-4 py-3 border-bottom">
+    <div class="d-flex align-items-center justify-content-between" *ngIf="!isCollapsed">
+      <span class="text-uppercase small font-heading fw-bold tracking-wider text-secondary">
+        Role Workspace
+      </span>
+      <app-badge [type]="getUserRole() === 'ADMIN' ? 'purple' : (getUserRole() === 'MANAGER' ? 'amber' : 'emerald')">
+        {{ getUserRole() || 'GUEST' }}
+      </app-badge>
+    </div>
+  </div>
+
+  <!-- Navigation Menu -->
+  <div class="sidebar-nav-container py-3 px-3">
+    <div class="nav-section-title px-3 mb-2 small text-tertiary font-heading text-uppercase" *ngIf="!isCollapsed">
+      Main Menu
+    </div>
+
+    <ul class="nav flex-column gap-1">
+      <ng-container *ngFor="let item of navItems">
+        <li class="nav-item" *ngIf="isNavItemVisible(item)">
+          <a [routerLink]="item.route" routerLinkActive="active" class="sidebar-link d-flex align-items-center gap-3 px-3 py-2.5 rounded-3 text-decoration-none">
+            <i class="bi fs-5" [ngClass]="item.icon"></i>
+            <span class="link-label font-body fw-medium" *ngIf="!isCollapsed">{{ item.label }}</span>
+            <span class="badge ms-auto" *ngIf="item.badge && !isCollapsed">{{ item.badge }}</span>
+          </a>
+        </li>
+      </ng-container>
+    </ul>
+  </div>
+
+  <!-- Footer Info -->
+  <div class="sidebar-footer mt-auto p-3 border-top text-center" *ngIf="!isCollapsed">
+    <div class="p-3 bg-surface-hover rounded-3">
+      <i class="bi bi-shield-check fs-4 text-accent d-block mb-1"></i>
+      <span class="d-block small fw-bold font-heading">Leave System v1.0</span>
+      <span class="d-block text-tertiary" style="font-size: 0.725rem;">Enterprise Secured</span>
+    </div>
+  </div>
+
+</aside>

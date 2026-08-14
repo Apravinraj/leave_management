@@ -1,0 +1,252 @@
+<div class="container-fluid p-0">
+  
+  <app-page-header 
+    title="Overview & Leave Hub" 
+    [subtitle]="currentUser ? ('Welcome back, ' + (currentUser.fullName || currentUser.username) + '! Here is your live leave balance & application activity summary.') : 'Live Leave Balance & Application Activity Summary'">
+    <div page-actions>
+      <a routerLink="/employee/apply-leave" class="app-btn app-btn-primary app-btn-sm">
+        <i class="bi bi-calendar-plus"></i>
+        <span>Apply for Leave</span>
+      </a>
+      <button (click)="loadDashboardData()" class="app-btn app-btn-secondary app-btn-sm" [disabled]="loading">
+        <i class="bi bi-arrow-clockwise"></i>
+        <span>Refresh</span>
+      </button>
+    </div>
+  </app-page-header>
+
+  <app-loading-state *ngIf="loading" message="Loading your leave balances and recent requests..."></app-loading-state>
+
+  <div *ngIf="!loading" class="d-flex flex-column gap-4">
+
+    <!-- Top Key Metrics Cards Row -->
+    <div class="row g-3">
+      
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="app-card p-3.5 d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-tertiary small font-heading text-uppercase d-block mb-1">Available Leave</span>
+            <h3 class="fw-bold font-heading mb-0 text-emerald">{{ totalAvailable }} <span class="fs-6 font-body fw-normal text-secondary">Days</span></h3>
+            <span class="small text-secondary font-body mt-1 d-block">Ready to use</span>
+          </div>
+          <div class="stat-icon-box bg-emerald-subtle text-emerald">
+            <i class="bi bi-calendar-check-fill fs-3"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="app-card p-3.5 d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-tertiary small font-heading text-uppercase d-block mb-1">Pending Days</span>
+            <h3 class="fw-bold font-heading mb-0 text-amber">{{ totalPending }} <span class="fs-6 font-body fw-normal text-secondary">Days</span></h3>
+            <span class="small text-secondary font-body mt-1 d-block">{{ pendingCount }} Application(s)</span>
+          </div>
+          <div class="stat-icon-box bg-amber-subtle text-amber">
+            <i class="bi bi-hourglass-split fs-3"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="app-card p-3.5 d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-tertiary small font-heading text-uppercase d-block mb-1">Used Days</span>
+            <h3 class="fw-bold font-heading mb-0 text-primary">{{ totalUsed }} <span class="fs-6 font-body fw-normal text-secondary">Days</span></h3>
+            <span class="small text-secondary font-body mt-1 d-block">This Year</span>
+          </div>
+          <div class="stat-icon-box bg-accent-subtle text-accent">
+            <i class="bi bi-person-check-fill fs-3"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="app-card p-3.5 d-flex align-items-center justify-content-between">
+          <div>
+            <span class="text-tertiary small font-heading text-uppercase d-block mb-1">Approved Requests</span>
+            <h3 class="fw-bold font-heading mb-0 text-purple">{{ approvedCount }}</h3>
+            <span class="small text-secondary font-body mt-1 d-block">Approved Applications</span>
+          </div>
+          <div class="stat-icon-box bg-purple-subtle text-purple">
+            <i class="bi bi-patch-check-fill fs-3"></i>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Live Leave Balances Cards Grid -->
+    <div>
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h5 class="font-heading fw-bold text-primary mb-0">My Leave Balances (2026)</h5>
+        <a routerLink="/employee" class="text-accent small font-heading fw-bold text-decoration-none">
+          View All Balances <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+
+      <div class="row g-3" *ngIf="leaveBalances.length > 0; else noBalances">
+        <div *ngFor="let b of leaveBalances" class="col-12 col-md-4">
+          <div class="app-card p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <h6 class="font-heading fw-bold text-primary mb-0">{{ b.leaveTypeName }}</h6>
+              <app-badge type="emerald" variant="subtle">{{ b.availableDays }}d Available</app-badge>
+            </div>
+            
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+              <span class="fs-2 fw-bold font-heading text-primary">{{ b.availableDays }}</span>
+              <span class="text-tertiary small">/ {{ b.allocatedDays }} Days Allocated</span>
+            </div>
+
+            <!-- Progress bar -->
+            <div class="progress mb-3" style="height: 6px; background-color: var(--bg-surface-hover);">
+              <div 
+                class="progress-bar bg-emerald" 
+                role="progressbar" 
+                [style.width.%]="(b.availableDays / b.allocatedDays) * 100" 
+                aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
+              </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between small text-secondary">
+              <span>Used: <strong class="text-primary">{{ b.usedDays }}d</strong></span>
+              <span>Pending: <strong class="text-amber">{{ b.pendingDays }}d</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noBalances>
+        <app-empty-state
+          icon="bi-calendar-x"
+          title="No Balances Found"
+          description="Your leave balances have not been initialized for the current year yet.">
+        </app-empty-state>
+      </ng-template>
+    </div>
+
+    <!-- Recent Leave Applications & Quick Portals Row -->
+    <div class="row g-4">
+      
+      <!-- Recent Applications Table -->
+      <div class="col-12 col-lg-8">
+        <div class="app-card p-4 h-100">
+          <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-clock-history text-accent fs-5"></i>
+              <h5 class="mb-0 font-heading fw-bold">Recent Leave Applications</h5>
+            </div>
+            <a routerLink="/employee/leave-history" class="text-accent small font-heading fw-bold text-decoration-none">
+              View History <i class="bi bi-arrow-right"></i>
+            </a>
+          </div>
+
+          <div *ngIf="recentRequests.length > 0; else noRecent" class="table-responsive">
+            <table class="app-table">
+              <thead>
+                <tr>
+                  <th>Leave Type</th>
+                  <th>Dates</th>
+                  <th>Days</th>
+                  <th>Status</th>
+                  <th class="text-end">Applied</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of recentRequests">
+                  <td>
+                    <span class="fw-bold font-heading text-primary small d-block">{{ r.leaveTypeName }}</span>
+                  </td>
+                  <td>
+                    <span class="small text-secondary">{{ r.startDate | date:'shortDate' }} - {{ r.endDate | date:'shortDate' }}</span>
+                  </td>
+                  <td>
+                    <span class="fw-bold text-primary small">{{ r.numberOfDays }}d</span>
+                  </td>
+                  <td>
+                    <app-badge [type]="getStatusBadgeType(r.status)" variant="subtle">{{ r.status }}</app-badge>
+                  </td>
+                  <td class="text-end">
+                    <span class="text-tertiary small">{{ r.appliedAt | date:'shortDate' }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <ng-template #noRecent>
+            <app-empty-state
+              icon="bi-inbox"
+              title="No Leave Applications Yet"
+              description="You have not submitted any leave applications recently.">
+            </app-empty-state>
+          </ng-template>
+
+        </div>
+      </div>
+
+      <!-- Quick Role Navigation Portals -->
+      <div class="col-12 col-lg-4">
+        <div class="app-card p-4 h-100 d-flex flex-column gap-3">
+          <h5 class="font-heading fw-bold text-primary mb-1">Quick Actions</h5>
+          
+          <a routerLink="/employee/apply-leave" class="p-3 rounded-3 bg-surface-hover text-decoration-none d-flex align-items-center justify-content-between border">
+            <div class="d-flex align-items-center gap-3">
+              <div class="stat-icon-box bg-emerald-subtle text-emerald" style="width: 40px; height: 40px;">
+                <i class="bi bi-calendar-plus-fill fs-5"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-heading fw-bold text-primary small">Apply for Leave</h6>
+                <span class="text-tertiary small">Submit new request</span>
+              </div>
+            </div>
+            <i class="bi bi-chevron-right text-tertiary"></i>
+          </a>
+
+          <a routerLink="/employee/leave-history" class="p-3 rounded-3 bg-surface-hover text-decoration-none d-flex align-items-center justify-content-between border">
+            <div class="d-flex align-items-center gap-3">
+              <div class="stat-icon-box bg-accent-subtle text-accent" style="width: 40px; height: 40px;">
+                <i class="bi bi-clock-history fs-5"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-heading fw-bold text-primary small">Leave History</h6>
+                <span class="text-tertiary small">Track & cancel pending</span>
+              </div>
+            </div>
+            <i class="bi bi-chevron-right text-tertiary"></i>
+          </a>
+
+          <a *ngIf="authService.getUserRole() === 'MANAGER' || authService.getUserRole() === 'ADMIN'" routerLink="/manager" class="p-3 rounded-3 bg-surface-hover text-decoration-none d-flex align-items-center justify-content-between border">
+            <div class="d-flex align-items-center gap-3">
+              <div class="stat-icon-box bg-amber-subtle text-amber" style="width: 40px; height: 40px;">
+                <i class="bi bi-people-fill fs-5"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-heading fw-bold text-primary small">Manager Console</h6>
+                <span class="text-tertiary small">Review team requests</span>
+              </div>
+            </div>
+            <i class="bi bi-chevron-right text-tertiary"></i>
+          </a>
+
+          <a *ngIf="authService.getUserRole() === 'ADMIN'" routerLink="/admin" class="p-3 rounded-3 bg-surface-hover text-decoration-none d-flex align-items-center justify-content-between border">
+            <div class="d-flex align-items-center gap-3">
+              <div class="stat-icon-box bg-purple-subtle text-purple" style="width: 40px; height: 40px;">
+                <i class="bi bi-shield-lock-fill fs-5"></i>
+              </div>
+              <div>
+                <h6 class="mb-0 font-heading fw-bold text-primary small">Admin Console</h6>
+                <span class="text-tertiary small">Analytics & settings</span>
+              </div>
+            </div>
+            <i class="bi bi-chevron-right text-tertiary"></i>
+          </a>
+
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

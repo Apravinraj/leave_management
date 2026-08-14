@@ -1,0 +1,93 @@
+<div class="container-fluid p-0">
+  
+  <app-page-header 
+    title="In-App Notification Center" 
+    subtitle="View system notifications, leave request updates, and account status activity"
+    [breadcrumbs]="breadcrumbs">
+    <div page-actions>
+      <button (click)="markAllAsRead()" class="app-btn app-btn-secondary app-btn-sm" [disabled]="loading || notifications.length === 0">
+        <i class="bi bi-check-all"></i> Mark All as Read
+      </button>
+      <button (click)="loadNotifications()" class="app-btn app-btn-secondary app-btn-sm" [disabled]="loading">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+  </app-page-header>
+
+  <!-- Filter Toolbar Card -->
+  <div class="app-card p-4 mb-4">
+    <div class="d-flex align-items-center gap-2">
+      <button (click)="activeTab = 'ALL'; applyFilter()" class="app-btn app-btn-sm" [ngClass]="activeTab === 'ALL' ? 'app-btn-primary' : 'app-btn-outline'">
+        All Notifications ({{ notifications.length }})
+      </button>
+      <button (click)="activeTab = 'UNREAD'; applyFilter()" class="app-btn app-btn-sm" [ngClass]="activeTab === 'UNREAD' ? 'app-btn-primary' : 'app-btn-outline'">
+        Unread Only
+      </button>
+    </div>
+  </div>
+
+  <app-loading-state *ngIf="loading" message="Fetching your notifications..."></app-loading-state>
+
+  <!-- Notifications List -->
+  <div *ngIf="!loading">
+    <div *ngIf="filteredNotifications.length > 0; else noNotifs" class="d-flex flex-column gap-3">
+      
+      <div *ngFor="let item of paginatedNotifications" 
+           class="app-card p-4 d-flex align-items-start justify-content-between gap-3 transition-all"
+           [class.border-start-accent]="!item.isRead">
+        
+        <div class="d-flex align-items-start gap-3">
+          <div class="notif-icon-box bg-surface-hover rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
+            <i class="bi fs-5" [ngClass]="{
+              'bi-send-fill text-amber': item.type === 'LEAVE_SUBMITTED',
+              'bi-person-badge-fill text-amber': item.type === 'NEW_TEAM_LEAVE_REQUEST',
+              'bi-check-circle-fill text-emerald': item.type === 'LEAVE_APPROVAL',
+              'bi-x-circle-fill text-danger': item.type === 'LEAVE_REJECTION',
+              'bi-dash-circle-fill text-secondary': item.type === 'LEAVE_CANCELLED',
+              'bi-shield-check text-purple': item.type === 'ACCOUNT_EVENT',
+              'bi-bell-fill text-primary': item.type === 'SYSTEM'
+            }"></i>
+          </div>
+
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <h6 class="font-heading fw-bold mb-0 text-primary">{{ item.title }}</h6>
+              <app-badge [type]="getBadgeType(item.type)" variant="subtle">{{ item.type }}</app-badge>
+              <span *ngIf="!item.isRead" class="badge bg-coral">UNREAD</span>
+            </div>
+            <p class="text-secondary small font-body mb-1">{{ item.message }}</p>
+            <span class="text-tertiary small font-monospace">{{ item.createdAt | date:'medium' }}</span>
+          </div>
+        </div>
+
+        <div>
+          <button *ngIf="!item.isRead" (click)="markAsRead(item)" class="app-btn app-btn-secondary app-btn-sm">
+            <i class="bi bi-check2"></i> Mark Read
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Pagination -->
+      <div class="p-3 border-top bg-surface-hover rounded-3">
+        <app-pagination
+          [currentPage]="currentPage"
+          [totalItems]="filteredNotifications.length"
+          [pageSize]="pageSize"
+          (pageChange)="onPageChange($event)">
+        </app-pagination>
+      </div>
+
+    </div>
+
+    <!-- Empty State -->
+    <ng-template #noNotifs>
+      <app-empty-state
+        icon="bi-bell-slash"
+        title="No Notifications Found"
+        description="You have no notifications matching your current filter.">
+      </app-empty-state>
+    </ng-template>
+  </div>
+
+</div>

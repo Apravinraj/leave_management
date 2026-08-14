@@ -1,0 +1,473 @@
+<div class="container-fluid p-0">
+  
+  <app-page-header 
+    title="Employee Management Console" 
+    subtitle="Manage company workforce, create user accounts, assign roles/managers, and configure leave allocations"
+    [breadcrumbs]="breadcrumbs">
+    <div page-actions>
+      <button (click)="openAddModal()" class="app-btn app-btn-primary app-btn-sm">
+        <i class="bi bi-person-plus-fill"></i> Add New Employee
+      </button>
+      <button (click)="loadEmployees()" class="app-btn app-btn-secondary app-btn-sm" [disabled]="loading">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+  </app-page-header>
+
+  <!-- Filter & Search Toolbar Card -->
+  <div class="app-card p-4 mb-4">
+    <div class="row g-3 align-items-end">
+      
+      <!-- Search Input -->
+      <div class="col-12 col-md-4">
+        <label class="app-form-label">Search Employee</label>
+        <div class="input-group">
+          <span class="input-group-text bg-surface-hover border-end-0 text-tertiary">
+            <i class="bi bi-search"></i>
+          </span>
+          <input 
+            type="text" 
+            [(ngModel)]="searchTerm" 
+            (ngModelChange)="applyFilters()" 
+            class="app-input border-start-0 ps-0" 
+            placeholder="Search code, name, email, designation..."
+          />
+        </div>
+      </div>
+
+      <!-- Department Filter -->
+      <div class="col-6 col-md-3">
+        <label class="app-form-label">Department</label>
+        <select [(ngModel)]="departmentFilter" (ngModelChange)="applyFilters()" class="app-select">
+          <option value="ALL">All Departments</option>
+          <option *ngFor="let d of departments" [value]="d.id">{{ d.name }}</option>
+        </select>
+      </div>
+
+      <!-- Status Filter -->
+      <div class="col-6 col-md-2">
+        <label class="app-form-label">Status</label>
+        <select [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()" class="app-select">
+          <option value="ALL">All Statuses</option>
+          <option value="ACTIVE">Active Only</option>
+          <option value="INACTIVE">Inactive Only</option>
+        </select>
+      </div>
+
+      <!-- Role Filter -->
+      <div class="col-6 col-md-2">
+        <label class="app-form-label">System Role</label>
+        <select [(ngModel)]="roleFilter" (ngModelChange)="applyFilters()" class="app-select">
+          <option value="ALL">All Roles</option>
+          <option *ngFor="let r of availableRoles" [value]="r">{{ r }}</option>
+        </select>
+      </div>
+
+      <!-- Reset Filters Button -->
+      <div class="col-6 col-md-1">
+        <button (click)="searchTerm=''; departmentFilter='ALL'; statusFilter='ALL'; roleFilter='ALL'; applyFilters()" class="app-btn app-btn-secondary w-100 px-2" title="Clear Filters">
+          <i class="bi bi-x-circle"></i> Clear
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <app-loading-state *ngIf="loading" message="Loading employee directory..."></app-loading-state>
+
+  <!-- Employee Directory Table -->
+  <div *ngIf="!loading">
+    
+    <div class="app-table-wrapper" *ngIf="filteredEmployees.length > 0; else noEmployees">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th (click)="toggleSort('code')" class="cursor-pointer">
+              Code <i class="bi bi-arrow-down-up small text-tertiary"></i>
+            </th>
+            <th (click)="toggleSort('name')" class="cursor-pointer">
+              Employee Name <i class="bi bi-arrow-down-up small text-tertiary"></i>
+            </th>
+            <th>Email</th>
+            <th (click)="toggleSort('department')" class="cursor-pointer">
+              Department <i class="bi bi-arrow-down-up small text-tertiary"></i>
+            </th>
+            <th>Designation</th>
+            <th>Manager</th>
+            <th>Role & Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let emp of paginatedEmployees">
+            <!-- Code -->
+            <td>
+              <span class="fw-bold font-monospace text-primary">{{ emp.employeeCode }}</span>
+            </td>
+
+            <!-- Name -->
+            <td>
+              <span class="fw-bold font-heading text-primary d-block">{{ emp.fullName }}</span>
+              <span class="text-tertiary small font-body">Joined {{ emp.joiningDate | date:'shortDate' }}</span>
+            </td>
+
+            <!-- Email -->
+            <td>
+              <span class="text-secondary small font-body">{{ emp.email }}</span>
+            </td>
+
+            <!-- Department -->
+            <td>
+              <span class="fw-semibold text-primary small">{{ emp.departmentName || 'Unassigned' }}</span>
+            </td>
+
+            <!-- Designation -->
+            <td>
+              <span class="text-secondary small font-body">{{ emp.designation || 'Staff' }}</span>
+            </td>
+
+            <!-- Manager -->
+            <td>
+              <span class="text-secondary small font-body">{{ emp.managerName || 'Direct Exec' }}</span>
+            </td>
+
+            <!-- Role & Status -->
+            <td>
+              <div class="d-flex flex-column gap-1 align-items-start">
+                <app-badge [type]="getRoleBadgeType(emp.role)" variant="solid">
+                  {{ emp.role }}
+                </app-badge>
+                <app-badge [type]="emp.status === 'ACTIVE' ? 'emerald' : 'danger'" variant="subtle">
+                  {{ emp.status }}
+                </app-badge>
+              </div>
+            </td>
+
+            <!-- Actions -->
+            <td class="text-end">
+              <div class="d-flex align-items-center justify-content-end gap-1">
+                
+                <!-- View Details -->
+                <button (click)="openDetailsModal(emp)" class="app-btn app-btn-secondary app-btn-sm" title="View Details">
+                  <i class="bi bi-eye-fill"></i>
+                </button>
+
+                <!-- Edit Profile -->
+                <button (click)="openEditModal(emp)" class="app-btn app-btn-secondary app-btn-sm" title="Edit Employee">
+                  <i class="bi bi-pencil-fill"></i>
+                </button>
+
+                <!-- Manage Balances -->
+                <button (click)="openBalanceModal(emp)" class="app-btn app-btn-secondary app-btn-sm text-accent" title="Manage Leave Balances">
+                  <i class="bi bi-sliders"></i>
+                </button>
+
+                <!-- Activate / Deactivate -->
+                <button 
+                  (click)="openStatusModal(emp)" 
+                  class="app-btn app-btn-sm" 
+                  [ngClass]="emp.status === 'ACTIVE' ? 'app-btn-danger' : 'app-btn-success'"
+                  [title]="emp.status === 'ACTIVE' ? 'Deactivate Employee' : 'Activate Employee'">
+                  <i [ngClass]="emp.status === 'ACTIVE' ? 'bi-person-x-fill' : 'bi-person-check-fill'"></i>
+                </button>
+
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Pagination Toolbar -->
+      <div class="p-3 border-top bg-surface-hover">
+        <app-pagination
+          [currentPage]="currentPage"
+          [totalItems]="filteredEmployees.length"
+          [pageSize]="pageSize"
+          (pageChange)="onPageChange($event)">
+        </app-pagination>
+      </div>
+
+    </div>
+
+    <!-- Empty State -->
+    <ng-template #noEmployees>
+      <app-empty-state
+        icon="bi-people"
+        title="No Employees Found"
+        description="No employee records match your search or filter criteria."
+        actionLabel="Add New Employee"
+        actionIcon="bi-person-plus-fill">
+      </app-empty-state>
+    </ng-template>
+
+  </div>
+
+  <!-- 1. ADD EMPLOYEE MODAL -->
+  <app-modal
+    [isOpen]="showAddModal"
+    title="Create New Employee Account"
+    size="lg"
+    (close)="closeModal('add')">
+    
+    <form [formGroup]="addForm" id="addForm" (ngSubmit)="submitAdd()" class="row g-3">
+      
+      <div class="col-md-6">
+        <label class="app-form-label">Employee Code *</label>
+        <input type="text" formControlName="employeeCode" class="app-input" placeholder="e.g. EMP004" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Email Address *</label>
+        <input type="email" formControlName="email" class="app-input" placeholder="john.doe@company.com" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">First Name *</label>
+        <input type="text" formControlName="firstName" class="app-input" placeholder="First Name" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Last Name *</label>
+        <input type="text" formControlName="lastName" class="app-input" placeholder="Last Name" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Department *</label>
+        <select formControlName="departmentId" class="app-select">
+          <option value="">Select Department...</option>
+          <option *ngFor="let d of departments" [value]="d.id">{{ d.name }}</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Designation</label>
+        <input type="text" formControlName="designation" class="app-input" placeholder="Job Title" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Assigned Manager</label>
+        <select formControlName="managerId" class="app-select">
+          <option value="">No Manager (Executive / Direct Head)</option>
+          <option *ngFor="let m of managers" [value]="m.id">{{ m.name }} ({{ m.designation }})</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">System Role *</label>
+        <select formControlName="role" class="app-select">
+          <option *ngFor="let r of availableRoles" [value]="r">{{ r }}</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Initial Password * (BCrypt Hashed)</label>
+        <input type="password" formControlName="password" class="app-input" placeholder="Initial Password" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Date of Joining</label>
+        <input type="date" formControlName="joiningDate" class="app-input" />
+      </div>
+
+    </form>
+
+    <div modal-footer class="d-flex align-items-center justify-content-end gap-2 w-100">
+      <button (click)="closeModal('add')" class="app-btn app-btn-secondary" [disabled]="saving">Cancel</button>
+      <button type="submit" form="addForm" class="app-btn app-btn-primary" [disabled]="saving">
+        <i class="bi bi-check-lg"></i>
+        <span>{{ saving ? 'Creating Employee...' : 'Create Employee' }}</span>
+      </button>
+    </div>
+  </app-modal>
+
+  <!-- 2. EDIT EMPLOYEE MODAL -->
+  <app-modal
+    [isOpen]="showEditModal"
+    [title]="'Edit Employee Profile - ' + selectedEmployee?.employeeCode"
+    size="lg"
+    (close)="closeModal('edit')">
+    
+    <form [formGroup]="editForm" id="editForm" (ngSubmit)="submitEdit()" class="row g-3">
+      
+      <div class="col-md-6">
+        <label class="app-form-label">First Name *</label>
+        <input type="text" formControlName="firstName" class="app-input" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Last Name *</label>
+        <input type="text" formControlName="lastName" class="app-input" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Department *</label>
+        <select formControlName="departmentId" class="app-select">
+          <option *ngFor="let d of departments" [value]="d.id">{{ d.name }}</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Designation</label>
+        <input type="text" formControlName="designation" class="app-input" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Assigned Manager</label>
+        <select formControlName="managerId" class="app-select">
+          <option value="">No Manager (Executive / Direct Head)</option>
+          <option *ngFor="let m of managers" [value]="m.id">{{ m.name }} ({{ m.designation }})</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">System Role *</label>
+        <select formControlName="role" class="app-select">
+          <option *ngFor="let r of availableRoles" [value]="r">{{ r }}</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Phone Number</label>
+        <input type="text" formControlName="phone" class="app-input" />
+      </div>
+
+      <div class="col-md-6">
+        <label class="app-form-label">Employment Status *</label>
+        <select formControlName="status" class="app-select">
+          <option value="ACTIVE">ACTIVE</option>
+          <option value="INACTIVE">INACTIVE</option>
+        </select>
+      </div>
+
+    </form>
+
+    <div modal-footer class="d-flex align-items-center justify-content-end gap-2 w-100">
+      <button (click)="closeModal('edit')" class="app-btn app-btn-secondary" [disabled]="saving">Cancel</button>
+      <button type="submit" form="editForm" class="app-btn app-btn-primary" [disabled]="saving">
+        <i class="bi bi-check-lg"></i>
+        <span>{{ saving ? 'Saving Changes...' : 'Save Profile' }}</span>
+      </button>
+    </div>
+  </app-modal>
+
+  <!-- 3. VIEW DETAILS MODAL -->
+  <app-modal
+    [isOpen]="showDetailsModal"
+    [title]="'Employee Record - ' + selectedEmployee?.fullName"
+    size="lg"
+    (close)="closeModal('details')">
+    
+    <div *ngIf="selectedEmployee" class="d-flex flex-column gap-3">
+      
+      <div class="p-3 rounded-3 bg-surface-hover d-flex align-items-center justify-content-between">
+        <div>
+          <h5 class="fw-bold font-heading mb-0 text-primary">{{ selectedEmployee.fullName }}</h5>
+          <span class="text-tertiary small font-monospace">{{ selectedEmployee.employeeCode }} | {{ selectedEmployee.email }}</span>
+        </div>
+        <app-badge [type]="selectedEmployee.status === 'ACTIVE' ? 'emerald' : 'danger'" variant="solid">
+          {{ selectedEmployee.status }}
+        </app-badge>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <span class="text-tertiary small d-block font-heading text-uppercase">Department</span>
+          <span class="fw-bold text-primary">{{ selectedEmployee.departmentName || 'Unassigned' }}</span>
+        </div>
+        <div class="col-md-6">
+          <span class="text-tertiary small d-block font-heading text-uppercase">Designation</span>
+          <span class="fw-bold text-primary">{{ selectedEmployee.designation || 'Staff' }}</span>
+        </div>
+        <div class="col-md-6">
+          <span class="text-tertiary small d-block font-heading text-uppercase">Assigned Manager</span>
+          <span class="fw-bold text-primary">{{ selectedEmployee.managerName || 'Direct Head' }}</span>
+        </div>
+        <div class="col-md-6">
+          <span class="text-tertiary small d-block font-heading text-uppercase">System Role</span>
+          <app-badge [type]="getRoleBadgeType(selectedEmployee.role)">{{ selectedEmployee.role }}</app-badge>
+        </div>
+      </div>
+
+      <h6 class="font-heading fw-bold mt-3 mb-2">Leave Balances (2026)</h6>
+      <div class="d-flex flex-column gap-2">
+        <div *ngFor="let b of selectedEmployee.leaveBalances" class="p-3 rounded-3 bg-surface-hover d-flex align-items-center justify-content-between">
+          <div>
+            <span class="fw-bold text-primary font-heading small">{{ b.leaveTypeName }}</span>
+            <span class="text-tertiary small d-block">Allocated: {{ b.allocatedDays }}d | Used: {{ b.usedDays }}d | Pending: {{ b.pendingDays }}d</span>
+          </div>
+          <app-badge type="emerald">{{ b.availableDays }}d Available</app-badge>
+        </div>
+      </div>
+
+    </div>
+
+    <div modal-footer class="d-flex align-items-center justify-content-end w-100">
+      <button (click)="closeModal('details')" class="app-btn app-btn-secondary">Close</button>
+    </div>
+  </app-modal>
+
+  <!-- 4. MANAGE LEAVE BALANCES MODAL -->
+  <app-modal
+    [isOpen]="showBalanceModal"
+    [title]="'Manage Leave Balances - ' + selectedEmployee?.fullName"
+    size="md"
+    (close)="closeModal('balance')">
+    
+    <div *ngIf="selectedEmployee" class="d-flex flex-column gap-3">
+      <p class="text-secondary small mb-2">Adjust annual allocated days for this employee's leave categories. Available balance will recalculate automatically.</p>
+
+      <div *ngFor="let b of selectedEmployee.leaveBalances" class="p-3 rounded-3 bg-surface-hover d-flex align-items-center justify-content-between">
+        <div>
+          <span class="fw-bold text-primary font-heading d-block">{{ b.leaveTypeName }}</span>
+          <span class="text-tertiary small">Used: {{ b.usedDays }}d | Available: {{ b.availableDays }}d</span>
+        </div>
+        <button (click)="updateBalance(b.id, b.allocatedDays)" class="app-btn app-btn-secondary app-btn-sm">
+          Allocated: <strong>{{ b.allocatedDays }}d</strong> <i class="bi bi-pencil ms-1"></i>
+        </button>
+      </div>
+    </div>
+
+    <div modal-footer class="d-flex align-items-center justify-content-end w-100">
+      <button (click)="closeModal('balance')" class="app-btn app-btn-secondary">Done</button>
+    </div>
+  </app-modal>
+
+  <!-- 5. INITIAL CREDENTIALS MODAL -->
+  <app-modal
+    [isOpen]="showCredentialsModal"
+    title="Employee Created - Login Credentials"
+    size="md"
+    (close)="closeModal('credentials')">
+    
+    <div *ngIf="createdCredentials" class="d-flex flex-column gap-3">
+      <div class="alert alert-success border-0 rounded-3 p-3 mb-0 small">
+        <i class="bi bi-check-circle-fill me-1"></i>
+        Employee record and associated user account have been created cleanly.
+      </div>
+
+      <div class="p-3 rounded-3 bg-surface-hover font-monospace">
+        <div class="mb-2"><strong>Username:</strong> {{ createdCredentials.username }}</div>
+        <div class="mb-2"><strong>Email:</strong> {{ createdCredentials.email }}</div>
+        <div><strong>Initial Password:</strong> {{ createdCredentials.initialPassword }}</div>
+      </div>
+
+      <span class="text-tertiary small">Password is stored securely in MySQL using BCrypt hashing.</span>
+    </div>
+
+    <div modal-footer class="d-flex align-items-center justify-content-end w-100">
+      <button (click)="closeModal('credentials')" class="app-btn app-btn-primary">OK, Got It</button>
+    </div>
+  </app-modal>
+
+  <!-- 6. DEACTIVATE / ACTIVATE CONFIRMATION DIALOG OVERLAY -->
+  <app-confirm-dialog
+    [isOpen]="showStatusConfirmModal"
+    [title]="(selectedEmployee?.status === 'ACTIVE' ? 'Deactivate' : 'Activate') + ' Employee Account'"
+    [message]="'Are you sure you want to ' + (selectedEmployee?.status === 'ACTIVE' ? 'DEACTIVATE' : 'ACTIVATE') + ' ' + selectedEmployee?.fullName + ' (' + selectedEmployee?.employeeCode + ')? ' + (selectedEmployee?.status === 'ACTIVE' ? 'The user will be prevented from logging in, but historical leave records are preserved.' : 'The employee will regain access to the portal.')"
+    [confirmLabel]="selectedEmployee?.status === 'ACTIVE' ? 'Deactivate Account' : 'Activate Account'"
+    [type]="selectedEmployee?.status === 'ACTIVE' ? 'danger' : 'primary'"
+    (confirm)="confirmStatusToggle()"
+    (cancel)="closeModal('status')">
+  </app-confirm-dialog>
+
+</div>

@@ -1,0 +1,171 @@
+<div class="container-fluid p-0">
+  
+  <app-page-header 
+    title="Apply for Leave" 
+    subtitle="Submit a new leave application with automatic duration and balance calculation"
+    [breadcrumbs]="breadcrumbs">
+  </app-page-header>
+
+  <app-loading-state *ngIf="loading" message="Loading leave categories and balances..."></app-loading-state>
+
+  <div *ngIf="!loading" class="row g-4">
+    
+    <!-- Left Column: Form -->
+    <div class="col-12 col-lg-7">
+      <div class="app-card p-4">
+        
+        <div class="d-flex align-items-center gap-2 pb-3 mb-4 border-bottom">
+          <i class="bi bi-calendar-plus-fill text-accent fs-5"></i>
+          <h5 class="mb-0 font-heading fw-bold">Leave Application Form</h5>
+        </div>
+
+        <form [formGroup]="leaveForm" (ngSubmit)="onFormSubmit()">
+          
+          <!-- Leave Type Select -->
+          <div class="mb-4">
+            <label class="app-form-label">Leave Category / Type *</label>
+            <select formControlName="leaveTypeId" class="app-select">
+              <option *ngFor="let t of leaveTypes" [value]="t.id">
+                {{ t.name }} (Annual Allocation: {{ t.annualAllocation }} days)
+              </option>
+            </select>
+            <span class="text-tertiary small d-block mt-1" *ngIf="selectedBalance">
+              Current Available Balance: <strong class="text-emerald">{{ selectedBalance.availableDays }} day(s)</strong>
+            </span>
+          </div>
+
+          <!-- Dates Row -->
+          <div class="row g-3 mb-4">
+            <!-- Start Date -->
+            <div class="col-md-6">
+              <label class="app-form-label">Start Date *</label>
+              <input 
+                type="date" 
+                formControlName="startDate" 
+                class="app-input" 
+                [min]="todayStr"
+                [ngClass]="{ 'is-invalid': (submitted && leaveForm.controls['startDate'].errors) || dateError }"
+              />
+            </div>
+
+            <!-- End Date -->
+            <div class="col-md-6">
+              <label class="app-form-label">End Date *</label>
+              <input 
+                type="date" 
+                formControlName="endDate" 
+                class="app-input" 
+                [min]="leaveForm.controls['startDate'].value || todayStr"
+                [ngClass]="{ 'is-invalid': (submitted && leaveForm.controls['endDate'].errors) || dateError }"
+              />
+            </div>
+          </div>
+
+          <!-- Date Error Alert -->
+          <div *ngIf="dateError" class="alert alert-danger border-0 rounded-3 py-2 px-3 mb-4 d-flex align-items-center gap-2 small">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>{{ dateError }}</span>
+          </div>
+
+          <!-- Balance Error Alert -->
+          <div *ngIf="balanceError" class="alert alert-danger border-0 rounded-3 py-2 px-3 mb-4 d-flex align-items-center gap-2 small">
+            <i class="bi bi-x-circle-fill"></i>
+            <span>{{ balanceError }}</span>
+          </div>
+
+          <!-- Reason Text Area -->
+          <div class="mb-4">
+            <label class="app-form-label">Reason for Application *</label>
+            <textarea 
+              formControlName="reason" 
+              rows="4" 
+              class="app-textarea" 
+              placeholder="State the reason for requesting leave (min 5 characters)..."
+              [ngClass]="{ 'is-invalid': submitted && leaveForm.controls['reason'].errors }"
+            ></textarea>
+            <div *ngIf="submitted && leaveForm.controls['reason'].errors" class="text-danger small mt-1">
+              Please provide a detailed reason (min 5 characters)
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="d-flex align-items-center justify-content-end gap-2 pt-2 border-top">
+            <a routerLink="/employee" class="app-btn app-btn-secondary">Cancel</a>
+            <button type="submit" class="app-btn app-btn-primary" [disabled]="submitting || !!dateError || !!balanceError">
+              <i class="bi bi-send-fill"></i>
+              <span>{{ submitting ? 'Submitting...' : 'Submit Application' }}</span>
+            </button>
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+
+    <!-- Right Column: Live Summary Card & Balance Widget -->
+    <div class="col-12 col-lg-5">
+      
+      <!-- Live Calculation Card -->
+      <div class="app-card p-4 mb-4" [class.border-accent]="calculatedDays > 0">
+        <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+          <h5 class="mb-0 font-heading fw-bold">Live Request Summary</h5>
+          <app-badge type="coral" variant="solid" *ngIf="calculatedDays > 0">
+            {{ calculatedDays }} Day(s) Requested
+          </app-badge>
+        </div>
+
+        <div class="summary-box d-flex flex-column gap-3">
+          <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-surface-hover">
+            <span class="text-secondary small font-heading text-uppercase">Selected Type</span>
+            <span class="fw-bold text-primary">{{ selectedBalance?.leaveTypeName || 'Not Selected' }}</span>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-surface-hover">
+            <span class="text-secondary small font-heading text-uppercase">Duration</span>
+            <span class="fw-bold text-accent fs-5">{{ calculatedDays }} Day(s)</span>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-surface-hover">
+            <span class="text-secondary small font-heading text-uppercase">Current Available</span>
+            <span class="fw-bold text-emerald">{{ selectedBalance?.availableDays || 0 }} Day(s)</span>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center p-3 rounded-3 bg-surface-hover">
+            <span class="text-secondary small font-heading text-uppercase">Remaining After</span>
+            <span class="fw-bold" [ngClass]="remainingBalance >= 0 ? 'text-emerald' : 'text-danger'">
+              {{ remainingBalance }} Day(s)
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Balance Reference Widget -->
+      <div class="app-card p-4">
+        <h6 class="font-heading fw-bold mb-3">Your Leave Balances ({{ todayStr | date:'yyyy' }})</h6>
+        <div class="d-flex flex-column gap-2">
+          <div *ngFor="let b of leaveBalances" class="p-3 rounded-3 bg-surface-hover d-flex align-items-center justify-content-between">
+            <div>
+              <span class="fw-bold text-primary d-block small font-heading">{{ b.leaveTypeName }}</span>
+              <span class="text-tertiary small">Used: {{ b.usedDays }}d | Pending: {{ b.pendingDays }}d</span>
+            </div>
+            <app-badge type="emerald">{{ b.availableDays }}d Available</app-badge>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Confirmation Dialog Overlay -->
+  <app-confirm-dialog
+    [isOpen]="showConfirmModal"
+    title="Confirm Leave Application"
+    [message]="'Are you sure you want to submit a leave request for ' + calculatedDays + ' day(s) (' + leaveForm.controls['startDate'].value + ' to ' + leaveForm.controls['endDate'].value + ')? Your request will be sent for review as PENDING.'"
+    confirmLabel="Submit Application"
+    type="primary"
+    (confirm)="onConfirmSubmit()"
+    (cancel)="onCancelModal()">
+  </app-confirm-dialog>
+
+</div>

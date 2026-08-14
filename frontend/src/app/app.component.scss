@@ -1,0 +1,22 @@
+.app-shell-layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+
+  &.has-topnav {
+    padding-top: 60px;
+  }
+}
+
+.app-shell-body {
+  flex: 1;
+  min-height: calc(100vh - 60px);
+}
+
+.app-content-area {
+  background-color: var(--bg-primary);
+  min-height: calc(100vh - 60px);
+  transition: all 0.25s ease;
+}

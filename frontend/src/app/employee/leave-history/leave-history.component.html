@@ -1,0 +1,199 @@
+<div class="container-fluid p-0">
+  
+  <app-page-header 
+    title="Leave Application History" 
+    subtitle="Track submitted requests, filter history by status or date, and manage pending applications"
+    [breadcrumbs]="breadcrumbs">
+    <div page-actions>
+      <a routerLink="/employee/apply-leave" class="app-btn app-btn-primary app-btn-sm">
+        <i class="bi bi-plus-lg"></i> Apply for Leave
+      </a>
+      <button (click)="loadHistory()" class="app-btn app-btn-secondary app-btn-sm" [disabled]="loading">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+  </app-page-header>
+
+  <!-- Filter & Search Toolbar Card -->
+  <div class="app-card p-4 mb-4">
+    
+    <!-- Status Filter Tabs -->
+    <div class="d-flex align-items-center gap-2 mb-3 overflow-auto pb-1 border-bottom">
+      <button (click)="statusFilter = 'ALL'; applyFilters()" class="app-btn app-btn-sm" [ngClass]="statusFilter === 'ALL' ? 'app-btn-primary' : 'app-btn-outline'">
+        All Requests ({{ requests.length }})
+      </button>
+      <button (click)="statusFilter = 'PENDING'; applyFilters()" class="app-btn app-btn-sm" [ngClass]="statusFilter === 'PENDING' ? 'app-btn-primary' : 'app-btn-outline'">
+        Pending
+      </button>
+      <button (click)="statusFilter = 'APPROVED'; applyFilters()" class="app-btn app-btn-sm" [ngClass]="statusFilter === 'APPROVED' ? 'app-btn-primary' : 'app-btn-outline'">
+        Approved
+      </button>
+      <button (click)="statusFilter = 'REJECTED'; applyFilters()" class="app-btn app-btn-sm" [ngClass]="statusFilter === 'REJECTED' ? 'app-btn-primary' : 'app-btn-outline'">
+        Rejected
+      </button>
+      <button (click)="statusFilter = 'CANCELLED'; applyFilters()" class="app-btn app-btn-sm" [ngClass]="statusFilter === 'CANCELLED' ? 'app-btn-primary' : 'app-btn-outline'">
+        Cancelled
+      </button>
+    </div>
+
+    <!-- Multi-field Filter Controls -->
+    <div class="row g-3 align-items-end">
+      
+      <!-- Search Input -->
+      <div class="col-12 col-md-4">
+        <label class="app-form-label">Search Keyword</label>
+        <div class="input-group">
+          <span class="input-group-text bg-surface-hover border-end-0 text-tertiary">
+            <i class="bi bi-search"></i>
+          </span>
+          <input 
+            type="text" 
+            [(ngModel)]="searchTerm" 
+            (ngModelChange)="applyFilters()" 
+            class="app-input border-start-0 ps-0" 
+            placeholder="Search by reason or type..."
+          />
+        </div>
+      </div>
+
+      <!-- Leave Type Dropdown -->
+      <div class="col-6 col-md-3">
+        <label class="app-form-label">Leave Type</label>
+        <select [(ngModel)]="typeFilter" (ngModelChange)="applyFilters()" class="app-select">
+          <option value="ALL">All Categories</option>
+          <option *ngFor="let t of leaveTypes" [value]="t.id">{{ t.name }}</option>
+        </select>
+      </div>
+
+      <!-- From Date -->
+      <div class="col-6 col-md-2">
+        <label class="app-form-label">From Date</label>
+        <input type="date" [(ngModel)]="fromDate" (ngModelChange)="applyFilters()" class="app-input" />
+      </div>
+
+      <!-- To Date -->
+      <div class="col-6 col-md-2">
+        <label class="app-form-label">To Date</label>
+        <input type="date" [(ngModel)]="toDate" (ngModelChange)="applyFilters()" class="app-input" />
+      </div>
+
+      <!-- Reset Button -->
+      <div class="col-6 col-md-1">
+        <button (click)="resetFilters()" class="app-btn app-btn-secondary w-100 px-2" title="Reset Filters">
+          <i class="bi bi-arrow-counterclockwise"></i> Clear
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <app-loading-state *ngIf="loading" message="Loading leave application records..."></app-loading-state>
+
+  <!-- History Data Table -->
+  <div *ngIf="!loading">
+    
+    <div class="app-table-wrapper" *ngIf="filteredRequests.length > 0; else noRequests">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>Ref ID & Type</th>
+            <th>Leave Period</th>
+            <th>Days</th>
+            <th>Reason</th>
+            <th>Applied Date</th>
+            <th>Status & Review</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of paginatedRequests">
+            <td>
+              <span class="fw-bold font-heading text-primary d-block">{{ r.leaveTypeName }}</span>
+              <span class="text-tertiary small font-monospace">#REQ-{{ r.id }}</span>
+            </td>
+            <td>
+              <span class="d-block font-body small fw-medium">{{ r.startDate | date:'mediumDate' }}</span>
+              <span class="d-block text-tertiary small">to {{ r.endDate | date:'mediumDate' }}</span>
+            </td>
+            <td>
+              <span class="fw-bold text-accent fs-6">{{ r.numberOfDays }} d</span>
+            </td>
+            <td>
+              <span class="text-secondary small font-body text-truncate d-inline-block" style="max-width: 240px;" [title]="r.reason">
+                {{ r.reason }}
+              </span>
+            </td>
+            <td>
+              <span class="text-secondary small">{{ r.appliedAt | date:'shortDate' }}</span>
+            </td>
+            <td>
+              <app-badge [type]="getBadgeType(r.status)" variant="subtle">
+                {{ r.status }}
+              </app-badge>
+
+              <!-- Rejection Details -->
+              <div *ngIf="r.status === 'REJECTED' && r.rejectionReason" class="text-danger small mt-1" [title]="r.rejectionReason">
+                <i class="bi bi-x-circle me-1"></i> {{ r.rejectionReason }}
+              </div>
+
+              <!-- Cancellation Details -->
+              <div *ngIf="r.status === 'CANCELLED' && r.cancelledAt" class="text-tertiary small mt-1">
+                Cancelled on {{ r.cancelledAt | date:'shortDate' }}
+              </div>
+            </td>
+            <td class="text-end">
+              <!-- Cancel Request Button (ONLY enabled for PENDING status) -->
+              <button 
+                *ngIf="r.status === 'PENDING'" 
+                (click)="openCancelModal(r)" 
+                class="app-btn app-btn-danger app-btn-sm" 
+                title="Cancel pending application">
+                <i class="bi bi-x-circle-fill"></i> Cancel
+              </button>
+
+              <span *ngIf="r.status !== 'PENDING'" class="text-tertiary small">
+                No Actions
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Pagination Toolbar -->
+      <div class="p-3 border-top bg-surface-hover">
+        <app-pagination
+          [currentPage]="currentPage"
+          [totalItems]="filteredRequests.length"
+          [pageSize]="pageSize"
+          (pageChange)="onPageChange($event)">
+        </app-pagination>
+      </div>
+
+    </div>
+
+    <!-- Empty State -->
+    <ng-template #noRequests>
+      <app-empty-state
+        icon="bi-calendar-x"
+        title="No Matching Leave Requests"
+        description="No leave applications match your search or filter criteria."
+        actionLabel="Apply for Leave Now"
+        actionIcon="bi-plus-lg">
+      </app-empty-state>
+    </ng-template>
+
+  </div>
+
+  <!-- Cancellation Confirmation Modal -->
+  <app-confirm-dialog
+    [isOpen]="showCancelModal"
+    title="Confirm Leave Request Cancellation"
+    [message]="'Are you sure you want to cancel your leave application #' + selectedRequestToCancel?.id + ' (' + selectedRequestToCancel?.leaveTypeName + ' for ' + selectedRequestToCancel?.numberOfDays + ' day(s))? This action will restore your pending leave balance.'"
+    confirmLabel="Yes, Cancel Request"
+    type="danger"
+    (confirm)="confirmCancel()"
+    (cancel)="closeCancelModal()">
+  </app-confirm-dialog>
+
+</div>
